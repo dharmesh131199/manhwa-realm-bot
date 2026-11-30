@@ -2,9 +2,25 @@ name: Auto Upload Reels to YouTube Shorts
 
 on:
   schedule:
-    # Runs every 6 hours (00:00, 06:00, 12:00, 18:00 UTC) automatically 24/7
+    # Runs automatically every 6 hours 24/7 in the cloud
     - cron: '0 */6 * * *'
-  workflow_dispatch: # Allows 1-click manual trigger anytime from the GitHub Actions tab
+  workflow_dispatch:
+    inputs:
+      target_username:
+        description: 'Instagram Username to pull from (optional, overrides config)'
+        required: false
+        type: string
+        default: ''
+      single_url:
+        description: 'Single Instagram Reel URL to upload immediately (optional)'
+        required: false
+        type: string
+        default: ''
+      dry_run:
+        description: 'Dry run (simulate without uploading to YouTube)'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -38,7 +54,17 @@ jobs:
 
       - name: Run Pipeline (Manga & Anime Reels to YouTube Shorts)
         run: |
-          python main.py
+          EXTRA_ARGS=""
+          if [ -n "${{ inputs.target_username }}" ]; then
+            EXTRA_ARGS="$EXTRA_ARGS --username ${{ inputs.target_username }}"
+          fi
+          if [ -n "${{ inputs.single_url }}" ]; then
+            EXTRA_ARGS="$EXTRA_ARGS --single-url ${{ inputs.single_url }}"
+          fi
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            EXTRA_ARGS="$EXTRA_ARGS --dry-run"
+          fi
+          python main.py $EXTRA_ARGS
 
       - name: Commit Updated Upload History (Prevent Duplicates)
         run: |

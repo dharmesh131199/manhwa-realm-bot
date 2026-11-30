@@ -53,7 +53,7 @@ class ReelToShortsPipeline:
     def process_reel(self, reel_id: str, reel_url: str, dry_run: bool = False, preliminary_caption: str = "") -> bool:
         logger.info(f"--- Checking Reel: {reel_id} ({reel_url}) ---")
 
-        # 1. Preliminary Filter Check (if caption available before full download)
+        # 1. Preliminary Filter Check
         if preliminary_caption:
             is_valid, reason = self.content_filter.evaluate(caption=preliminary_caption)
             if not is_valid:
@@ -77,7 +77,7 @@ class ReelToShortsPipeline:
         raw_caption = download_res["caption"]
 
         try:
-            # 3. Strict Content Verification on Full Caption
+            # 3. Strict Content Verification
             is_valid, reason = self.content_filter.evaluate(caption=raw_caption)
             if not is_valid:
                 logger.warning(f"[FILTER BLOCKED] {reel_id}: {reason}. Skipping.")
@@ -129,7 +129,6 @@ class ReelToShortsPipeline:
                 short_url = f"https://www.youtube.com/shorts/{video_id}"
                 logger.info(f"Video successfully live at: {short_url}")
 
-                # 6. Save to History as Uploaded
                 self.history[reel_id] = {
                     "reel_url": reel_url,
                     "youtube_video_id": video_id,
@@ -145,12 +144,11 @@ class ReelToShortsPipeline:
                 return False
 
         finally:
-            # 7. Clean up temporary video file
             self.downloader.cleanup_file(file_path)
 
-    def run_sync(self, dry_run: bool = False, max_uploads: int = None):
+    def run_sync(self, dry_run: bool = False, max_uploads: int = None, username_override: str = None):
         target_cfg = self.config["instagram_target"]
-        username = target_cfg["username"]
+        username = username_override or target_cfg.get("username", "example_target_page")
         check_count = target_cfg.get("check_recent_count", 8)
         limit = max_uploads or self.config["youtube_settings"].get("max_uploads_per_run", 2)
 
@@ -183,7 +181,7 @@ class ReelToShortsPipeline:
                 if uploaded_count >= limit:
                     logger.info(f"Reached batch upload limit ({limit}). Stopping this run.")
                     break
-                time.sleep(10)  # Rate limiting buffer between uploads
+                time.sleep(10)
 
         logger.info(f"Batch completed. Uploaded {uploaded_count} verified Manga/Anime Short(s).")
 
@@ -191,18 +189,23 @@ def main():
     parser = argparse.ArgumentParser(description="Automate Instagram Reels to YouTube Shorts (Manga/Anime Exclusive)")
     parser.add_argument("--dry-run", action="store_true", help="Simulate execution without uploading to YouTube")
     parser.add_argument("--single-url", type=str, help="Process and upload a specific Instagram Reel URL directly")
+    parser.add_argument("--username", type=str, help="Override target Instagram username")
     parser.add_argument("--max-uploads", type=int, help="Override max uploads for this run")
     args = parser.parse_args()
 
     pipeline = ReelToShortsPipeline()
 
-    if args.single_url:
+    if args.single_url and args.single_url.strip():
         import re
         match = re.search(r'/reel/([A-Za-z0-9_-]+)', args.single_url)
         reel_id = match.group(1) if match else f"manual_{int(time.time())}"
         pipeline.process_reel(reel_id, args.single_url, dry_run=args.dry_run)
     else:
-        pipeline.run_sync(dry_run=args.dry_run, max_uploads=args.max_uploads)
+        pipeline.run_sync(
+            dry_run=args.dry_run,
+            max_uploads=args.max_uploads,
+            username_override=args.username if args.username and args.username.strip() else None
+        )
 
 if __name__ == "__main__":
     main()
