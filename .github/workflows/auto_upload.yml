@@ -32,6 +32,8 @@ jobs:
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -70,5 +72,7 @@ jobs:
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git rebase origin/main || true
           git add history.json
-          git diff --quiet && git diff --staged --quiet || (git commit -m "chore: record newly uploaded reels" && git push)
+          git diff --quiet && git diff --staged --quiet || (git commit -m "chore: record newly uploaded reels [skip ci]" && git push origin main)
