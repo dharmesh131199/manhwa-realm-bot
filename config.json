@@ -4,7 +4,7 @@
     "handle": "@ManhwaRealmShorts"
   },
   "instagram_target": {
-    "username": "example_target_page",
+    "username": "webtoonofficial",
     "check_recent_count": 8
   },
   "content_filter": {
@@ -55,7 +55,7 @@
     ]
   },
   "youtube_settings": {
-    "privacy_status": "unlisted",
+    "privacy_status": "public",
     "category_id": "24",
     "made_for_kids": false,
     "max_uploads_per_run": 2,
