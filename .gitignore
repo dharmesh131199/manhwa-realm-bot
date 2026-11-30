@@ -1,0 +1,24 @@
+# Security - Never commit credentials
+client_secret.json
+client_secret*.json
+token.json
+.env
+
+# Temporary Downloads and Logs
+downloads/
+automation.log
+*.log
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+ENV/
+
+# OS specific
+Thumbs.db
+.DS_Store

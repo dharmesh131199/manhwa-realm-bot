@@ -1,0 +1,78 @@
+{
+  "channel_info": {
+    "name": "Manhwa Realm",
+    "handle": "@ManhwaRealmShorts"
+  },
+  "instagram_target": {
+    "username": "example_target_page",
+    "check_recent_count": 8
+  },
+  "content_filter": {
+    "enabled": true,
+    "strict_mode": true,
+    "min_keyword_matches": 1,
+    "allowed_keywords": [
+      "manga",
+      "manhwa",
+      "manhua",
+      "anime",
+      "webtoon",
+      "light novel",
+      "webnovel",
+      "cultivation",
+      "murim",
+      "isekai",
+      "regression",
+      "system",
+      "reincarnat",
+      "necromancer",
+      "martial art",
+      "hunter",
+      "dungeon",
+      "leveling",
+      "op mc",
+      "chapter",
+      "ch.",
+      "episode",
+      "ep.",
+      "season",
+      "solo leveling",
+      "nano machine",
+      "martial peak",
+      "tensura",
+      "rimuru",
+      "demon slayer",
+      "jujutsu kaisen"
+    ],
+    "blocked_keywords": [
+      "giveaway",
+      "sponsored",
+      "promo",
+      "crypto",
+      "trading",
+      "forex",
+      "dropshipping"
+    ]
+  },
+  "youtube_settings": {
+    "privacy_status": "unlisted",
+    "category_id": "24",
+    "made_for_kids": false,
+    "max_uploads_per_run": 2,
+    "default_tags": [
+      "manga",
+      "manhwa",
+      "manhua",
+      "mangaedit",
+      "manhwarealm",
+      "shorts"
+    ],
+    "append_hashtags_to_description": "#mangaedit #manga #manhwa #manhwarealm #mangarecommendations #shorts"
+  },
+  "storage": {
+    "download_dir": "downloads",
+    "history_file": "history.json",
+    "client_secrets_file": "client_secret.json",
+    "token_file": "token.json"
+  }
+}

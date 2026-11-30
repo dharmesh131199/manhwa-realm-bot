@@ -1,0 +1,95 @@
+{
+  "channel_profile_options": [
+    {
+      "name": "Manhwa Realm",
+      "handle_suggestions": ["@ManhwaRealmShorts", "@TheManhwaRealm", "@ManhwaRealmHQ"],
+      "tagline": "The Ultimate Destination for Manhwa, Manga & Anime Highlights"
+    },
+    {
+      "name": "MangaSphere",
+      "handle_suggestions": ["@MangaSphereShorts", "@MangaSphereDaily", "@MangaSphereX"],
+      "tagline": "Daily High-Octane Manga & Anime Shorts"
+    },
+    {
+      "name": "Murim Nexus",
+      "handle_suggestions": ["@MurimNexus", "@MurimNexusShorts"],
+      "tagline": "Cultivation, Martial Arts & Overpowered MC Recaps"
+    },
+    {
+      "name": "Solo Manga",
+      "handle_suggestions": ["@SoloMangaShorts", "@SoloMangaVault"],
+      "tagline": "Top Tier Regression, System & Action Manhwa"
+    }
+  ],
+  "channel_bio": "Welcome to your daily source for the best Manga, Manhwa, Manhua, and Anime edits! 🔥\n\nWe bring you thrilling recommendations, overpowered main character moments, cultivation lore, and the latest hidden gems across the webtoon universe.\n\n⚡ New Shorts Uploaded Daily!\n☛ Hit SUBSCRIBE and turn on 🔔 NOTIFICATIONS to never miss a recommendation!\n\n📧 Business & Inquiries: [your-email@gmail.com]\n\n⚠️ Disclaimer: All rights belong to the original authors, artists, and scanlation studios. For any copyright inquiries or removal requests, please email us directly and we will address it immediately.",
+  "channel_keywords": [
+    "manga",
+    "manhwa",
+    "manhua",
+    "anime",
+    "manga shorts",
+    "manhwa shorts",
+    "best manhwa",
+    "top 10 manhwa",
+    "cultivation manhwa",
+    "system manhwa",
+    "regression manhwa",
+    "solo leveling",
+    "nano machine",
+    "martial peak",
+    "isekai",
+    "op mc",
+    "manga recommendation",
+    "anime edits",
+    "manga edit",
+    "webtoon",
+    "murim",
+    "action manhwa",
+    "reincarnation manhwa"
+  ],
+  "upload_defaults": {
+    "category_id": "24",
+    "category_name": "Entertainment",
+    "privacy_status": "public",
+    "made_for_kids": false,
+    "title_template": "{Hook} | {Series Name} #Shorts",
+    "default_description": "🔥 Welcome to the channel! Daily Manga, Manhwa & Anime recommendations.\n\n📖 Series: [Check Title / Comments]\n🔔 Subscribe for daily epic manga moments!\n\n---\n⚠️ DISCLAIMER:\nAll rights belong to their respective authors, artists, and publishers. If you are a copyright owner and want your content credited or removed, please contact [your-email@gmail.com].\n\n#manga #manhwa #anime #mangarecommendations #shorts #mangaedit #manhua",
+    "default_tags": [
+      "manga",
+      "manhwa",
+      "manhua",
+      "anime",
+      "manga shorts",
+      "manhwa recommendations",
+      "anime edit",
+      "webtoon",
+      "shorts"
+    ]
+  },
+  "starter_playlists": [
+    {
+      "title": "🔥 Must-Read Manhwa Masterpieces",
+      "description": "The best high-tier manhwa recommendations you cannot miss."
+    },
+    {
+      "title": "⚡ Overpowered MC & System Manhwa",
+      "description": "Solo Leveling style overpowered protagonists, system windows, and dungeons."
+    },
+    {
+      "title": "🥋 Cultivation & Murim Legends",
+      "description": "Martial arts, martial peak, nano machine, and ancient cultivation series."
+    },
+    {
+      "title": "🗡️ Action & Regression Webtoons",
+      "description": "Protagonists who travel back in time for glorious revenge."
+    },
+    {
+      "title": "✨ Epic Anime Edits & Moments",
+      "description": "High-octane anime clips and battle highlights."
+    }
+  ],
+  "visual_prompts": {
+    "avatar_prompt": "Stylized manhwa male protagonist with glowing violet eyes and dark aura, sharp anime lineart, cinematic dark neon background, circular emblem style, 8k resolution, trending on ArtStation",
+    "banner_prompt": "Epic wide panoramic banner featuring manga and manhwa comic panels tearing through dark space with neon cyan and purple energy lightning, bold centered space for channel typography, 2560x1440, hyper-detailed"
+  }
+}
