@@ -64,7 +64,9 @@ class InstagramReelsDownloader:
             try:
                 # Warm up session to obtain a fresh csrftoken for authenticated GraphQL calls
                 resp = session.get("https://www.instagram.com/", timeout=15)
-                csrf = session.cookies.get("csrftoken") or resp.cookies.get("csrftoken")
+                csrf = next((c.value for c in session.cookies if c.name == "csrftoken" and c.value), None)
+                if not csrf:
+                    csrf = next((c.value for c in resp.cookies if c.name == "csrftoken" and c.value), None)
                 if csrf:
                     session.headers.update({"X-CSRFToken": csrf})
 
