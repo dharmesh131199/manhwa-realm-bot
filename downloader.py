@@ -1,6 +1,7 @@
 import os
 import re
 import logging
+from urllib.parse import unquote
 from http.cookiejar import MozillaCookieJar
 from typing import List, Dict, Optional
 import requests
@@ -49,18 +50,35 @@ class InstagramReelsDownloader:
         if session_id:
             session = self.loader.context._session
             session.cookies.set("sessionid", session_id, domain=".instagram.com", path="/")
+
+            # Extract ds_user_id from sessionid prefix (digits before ':' or '%3A') if not explicitly given
             ds_user_id = os.environ.get("IG_DS_USER_ID", "").strip()
+            if not ds_user_id:
+                decoded = unquote(session_id)
+                prefix = decoded.split(":", 1)[0]
+                if prefix.isdigit():
+                    ds_user_id = prefix
             if ds_user_id:
                 session.cookies.set("ds_user_id", ds_user_id, domain=".instagram.com", path="/")
+
             try:
                 # Warm up session to obtain a fresh csrftoken for authenticated GraphQL calls
                 resp = session.get("https://www.instagram.com/", timeout=15)
                 csrf = session.cookies.get("csrftoken") or resp.cookies.get("csrftoken")
                 if csrf:
                     session.headers.update({"X-CSRFToken": csrf})
+
+                # Set context.username so instaloader.context.is_logged_in is True
+                logged_user = self.loader.test_login()
+                if logged_user:
+                    self.loader.context.username = logged_user
+                    logger.info(f"Configured Instagram session as @{logged_user}.")
+                else:
+                    self.loader.context.username = ds_user_id or "ig_session_user"
+                    logger.warning("IG_SESSIONID set, but test_login() did not return a username.")
             except Exception as e:
-                logger.warning(f"Could not fetch CSRF token with IG_SESSIONID: {e}")
-            logger.info("Configured Instagram session using IG_SESSIONID.")
+                self.loader.context.username = ds_user_id or "ig_session_user"
+                logger.warning(f"Could not validate IG_SESSIONID fully: {e}")
 
     def extract_shortcode(self, url: str) -> Optional[str]:
         match = re.search(r'/(?:reel|p)/([A-Za-z0-9_-]+)', url)
