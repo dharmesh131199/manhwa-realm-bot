@@ -10,6 +10,7 @@ from downloader import InstagramReelsDownloader, InstagramFetchError
 from transformer import CaptionTransformer
 from uploader import YouTubeUploader
 from filter import ContentFilter
+from generator import OriginalShortGenerator
 
 # Configure logging
 logging.basicConfig(
@@ -22,13 +23,15 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
+
 def compute_file_hash(file_path: str) -> str:
-    """Computes SHA-256 fingerprint of a video file to detect re-uploaded duplicate clips."""
+    """Computes SHA-256 fingerprint of a video file to detect duplicate uploads."""
     hasher = hashlib.sha256()
     with open(file_path, "rb") as f:
         while chunk := f.read(1024 * 1024):
             hasher.update(chunk)
     return hasher.hexdigest()
+
 
 class ReelToShortsPipeline:
     def __init__(self, config_path: str = "config.json"):
@@ -42,6 +45,13 @@ class ReelToShortsPipeline:
 
         self.downloader = InstagramReelsDownloader(download_dir=self.download_dir)
         self.content_filter = ContentFilter(self.config.get("content_filter", {}))
+
+        gen_cfg = self.config.get("original_generator", {})
+        self.generator = OriginalShortGenerator(
+            output_dir=gen_cfg.get("output_dir", "generated_shorts"),
+            voice=gen_cfg.get("voice", "en-US-AndrewMultilingualNeural"),
+            voice_rate=gen_cfg.get("voice_rate", "+8%"),
+        )
         self.uploader = None  # Lazy-loaded on upload
 
     def _load_history(self) -> dict:
@@ -49,7 +59,6 @@ class ReelToShortsPipeline:
             try:
                 with open(self.history_file, "r", encoding="utf-8") as f:
                     data = json.load(f)
-                    # Normalize structure if old format
                     if not isinstance(data, dict):
                         return {"uploaded_reels": {}, "file_hashes": {}, "titles": []}
                     if "uploaded_reels" not in data:
@@ -67,29 +76,172 @@ class ReelToShortsPipeline:
         with open(self.history_file, "w", encoding="utf-8") as f:
             json.dump(self.history, f, indent=2, ensure_ascii=False)
 
-    def is_already_processed(self, reel_id: str) -> bool:
-        """Layer 1: Check by Instagram Shortcode / ID"""
-        return reel_id in self.history.get("uploaded_reels", {})
+    def is_already_processed(self, item_id: str) -> bool:
+        return item_id in self.history.get("uploaded_reels", {})
 
     def is_duplicate_hash(self, file_hash: str) -> bool:
-        """Layer 2: Check by Video Binary Fingerprint (Catches re-posted clips under new URLs)"""
         return file_hash in self.history.get("file_hashes", {})
 
     def is_duplicate_title(self, title: str) -> bool:
-        """Layer 3: Check by Normalized Video Title"""
         norm = title.lower().strip()
         existing = [t.lower().strip() for t in self.history.get("titles", [])]
         return norm in existing
 
+    def _get_uploader(self) -> YouTubeUploader:
+        if not self.uploader:
+            self.uploader = YouTubeUploader(
+                client_secrets_file=self.storage.get("client_secrets_file", "client_secret.json"),
+                token_file=self.storage.get("token_file", "token.json")
+            )
+        return self.uploader
+
+    def run_original_sync(self, dry_run: bool = False, max_uploads: int = None, medium_filter: str = None):
+        """
+        100% Copyright-Free Pipeline:
+        Fetches unique Manga/Manhwa/Anime from AniList, generates narrated 9:16 video
+        with royalty-free audio + synced captions, and uploads to YouTube Shorts.
+        """
+        gen_cfg = self.config.get("original_generator", {})
+        categories = gen_cfg.get("categories", [
+            {"label": "Manhwa", "type": "MANGA", "country": "KR"},
+            {"label": "Anime", "type": "ANIME", "country": "JP"},
+            {"label": "Manga", "type": "MANGA", "country": "JP"},
+            {"label": "Manhua", "type": "MANGA", "country": "CN"},
+        ])
+        if medium_filter and medium_filter.lower() != "auto":
+            categories = [c for c in categories if c["label"].lower() == medium_filter.lower()] or categories
+
+        yt_cfg = self.config["youtube_settings"]
+        limit = max_uploads or yt_cfg.get("max_uploads_per_run", 1)
+
+        # Rotate category cleanly across runs based on history count
+        start_idx = len(self.history.get("uploaded_reels", {})) % len(categories)
+        ordered_cats = categories[start_idx:] + categories[:start_idx]
+
+        uploaded_count = 0
+        for cat in ordered_cats:
+            if uploaded_count >= limit:
+                break
+
+            label = cat["label"]
+            media_type = cat["type"]
+            country = cat["country"]
+            logger.info(f"Searching AniList for next un-uploaded {label} ({media_type}/{country})...")
+
+            # Scan pages 1..8 until we find fresh un-uploaded items
+            selected_media = None
+            for page in range(1, 9):
+                try:
+                    candidates = self.generator.fetch_candidates(media_type=media_type, country=country, page=page, per_page=15)
+                except Exception as e:
+                    logger.error(f"AniList fetch error on page {page}: {e}")
+                    break
+
+                if not candidates:
+                    break
+
+                for item in candidates:
+                    item_key = f"anilist_{item['id']}"
+                    if self.is_already_processed(item_key):
+                        continue
+                    title, description, tags = self.generator.build_youtube_metadata(
+                        item,
+                        medium_label=label,
+                        default_tags=yt_cfg.get("default_tags", []),
+                        append_hashtags=yt_cfg.get("append_hashtags_to_description", ""),
+                    )
+                    if self.is_duplicate_title(title):
+                        continue
+                    if not item.get("coverImage", {}).get("extraLarge") and not item.get("coverImage", {}).get("large"):
+                        continue
+                    selected_media = (item, item_key, title, description, tags)
+                    break
+
+                if selected_media:
+                    break
+
+            if not selected_media:
+                logger.warning(f"No new unique {label} found in scanned pages.")
+                continue
+
+            item, item_key, title, description, tags = selected_media
+            logger.info(f"Selected {label}: {self.generator.get_display_title(item)} ({item_key})")
+
+            video_path = self.generator.generate_short(item, medium_label=label)
+            if not video_path or not os.path.exists(video_path):
+                logger.error(f"Video generation failed for {item_key}.")
+                continue
+
+            try:
+                file_hash = compute_file_hash(video_path)
+                if self.is_duplicate_hash(file_hash):
+                    logger.warning(f"[DUPLICATE HASH BLOCKED] {item_key} already uploaded. Skipping.")
+                    continue
+
+                logger.info(f"YouTube Title: {title}")
+                logger.info(f"Video Hash (SHA-256): {file_hash[:16]}...")
+
+                if dry_run:
+                    logger.info(f"[DRY RUN] Generated {video_path} cleanly. Skipping YouTube upload.")
+                    uploaded_count += 1
+                    continue
+
+                video_id = self._get_uploader().upload_short(
+                    video_path=video_path,
+                    title=title,
+                    description=description,
+                    tags=tags,
+                    privacy_status=yt_cfg.get("privacy_status", "public"),
+                    category_id=yt_cfg.get("category_id", "24"),
+                    made_for_kids=yt_cfg.get("made_for_kids", False),
+                )
+
+                if video_id:
+                    short_url = f"https://www.youtube.com/shorts/{video_id}"
+                    logger.info(f"Video successfully live at: {short_url}")
+
+                    self.history["uploaded_reels"][item_key] = {
+                        "source": "anilist_original",
+                        "medium": label,
+                        "anilist_id": item["id"],
+                        "series_title": self.generator.get_display_title(item),
+                        "youtube_video_id": video_id,
+                        "youtube_short_url": short_url,
+                        "title": title,
+                        "file_hash": file_hash,
+                        "status": "UPLOADED",
+                        "uploaded_at": datetime.now(timezone.utc).isoformat(),
+                    }
+                    self.history["file_hashes"][file_hash] = item_key
+                    if title not in self.history["titles"]:
+                        self.history["titles"].append(title)
+                    self._save_history()
+                    uploaded_count += 1
+                else:
+                    logger.error(f"YouTube upload failed for {item_key}.")
+                    sys.exit(1)
+
+            finally:
+                if os.path.exists(video_path):
+                    try:
+                        os.remove(video_path)
+                        logger.info(f"Cleaned up temporary video: {video_path}")
+                    except Exception as e:
+                        logger.warning(f"Could not delete {video_path}: {e}")
+
+        if uploaded_count == 0 and not dry_run:
+            logger.error("No new Shorts were generated or uploaded in this run.")
+            sys.exit(1)
+
+        logger.info(f"Batch completed. Uploaded {uploaded_count} copyright-free {('Short' if uploaded_count == 1 else 'Shorts')}.")
+
     def process_reel(self, reel_id: str, reel_url: str, dry_run: bool = False, preliminary_caption: str = "") -> bool:
         logger.info(f"--- Checking Reel: {reel_id} ({reel_url}) ---")
 
-        # Layer 1 Check: Instagram Shortcode
         if self.is_already_processed(reel_id):
             logger.info(f"[DUPLICATE BLOCKED] Reel ID {reel_id} is already in upload history. Skipping.")
             return False
 
-        # Preliminary Caption Filter Check
         if preliminary_caption:
             is_valid, reason = self.content_filter.evaluate(caption=preliminary_caption)
             if not is_valid:
@@ -103,7 +255,6 @@ class ReelToShortsPipeline:
                 self._save_history()
                 return False
 
-        # Download Video
         download_res = self.downloader.download_reel(reel_url, reel_id)
         if not download_res:
             logger.error(f"Download failed for {reel_id}. Skipping.")
@@ -113,11 +264,10 @@ class ReelToShortsPipeline:
         raw_caption = download_res["caption"]
 
         try:
-            # Layer 2 Check: Video Binary Fingerprint (SHA-256)
             file_hash = compute_file_hash(file_path)
             if self.is_duplicate_hash(file_hash):
                 matched_id = self.history["file_hashes"][file_hash]
-                logger.warning(f"[DUPLICATE VIDEO BLOCKED] Identical video file already uploaded (previous ID: {matched_id}). Skipping.")
+                logger.warning(f"[DUPLICATE VIDEO BLOCKED] Identical video already uploaded (previous ID: {matched_id}). Skipping.")
                 self.history["uploaded_reels"][reel_id] = {
                     "reel_url": reel_url,
                     "status": "SKIPPED_DUPLICATE_VIDEO_HASH",
@@ -127,7 +277,6 @@ class ReelToShortsPipeline:
                 self._save_history()
                 return False
 
-            # Strict Content Filter Verification
             is_valid, reason = self.content_filter.evaluate(caption=raw_caption)
             if not is_valid:
                 logger.warning(f"[FILTER BLOCKED] {reel_id}: {reason}. Skipping.")
@@ -140,9 +289,6 @@ class ReelToShortsPipeline:
                 self._save_history()
                 return False
 
-            logger.info(f"[FILTER PASSED] {reel_id}: {reason}")
-
-            # Transform Caption into YouTube Metadata
             yt_cfg = self.config["youtube_settings"]
             title, description, tags = CaptionTransformer.generate_youtube_metadata(
                 raw_caption=raw_caption,
@@ -151,9 +297,8 @@ class ReelToShortsPipeline:
                 source_url=reel_url
             )
 
-            # Layer 3 Check: Title Duplication
             if self.is_duplicate_title(title):
-                logger.warning(f"[DUPLICATE TITLE BLOCKED] A video with title '{title}' was already uploaded. Skipping.")
+                logger.warning(f"[DUPLICATE TITLE BLOCKED] Title '{title}' already uploaded. Skipping.")
                 self.history["uploaded_reels"][reel_id] = {
                     "reel_url": reel_url,
                     "status": "SKIPPED_DUPLICATE_TITLE",
@@ -163,21 +308,11 @@ class ReelToShortsPipeline:
                 self._save_history()
                 return False
 
-            logger.info(f"Generated YouTube Title: {title}")
-            logger.info(f"Video Hash (SHA-256): {file_hash[:16]}...")
-
             if dry_run:
-                logger.info("[DRY RUN] Video is 100% unique and verified Manga/Anime. Skipping actual upload.")
+                logger.info("[DRY RUN] Video is unique and verified Manga/Anime. Skipping upload.")
                 return True
 
-            # Upload to YouTube
-            if not self.uploader:
-                self.uploader = YouTubeUploader(
-                    client_secrets_file=self.storage.get("client_secrets_file", "client_secret.json"),
-                    token_file=self.storage.get("token_file", "token.json")
-                )
-
-            video_id = self.uploader.upload_short(
+            video_id = self._get_uploader().upload_short(
                 video_path=file_path,
                 title=title,
                 description=description,
@@ -190,8 +325,6 @@ class ReelToShortsPipeline:
             if video_id:
                 short_url = f"https://www.youtube.com/shorts/{video_id}"
                 logger.info(f"Video successfully live at: {short_url}")
-
-                # Save to All 3 Protection Indexes
                 self.history["uploaded_reels"][reel_id] = {
                     "reel_url": reel_url,
                     "youtube_video_id": video_id,
@@ -204,65 +337,53 @@ class ReelToShortsPipeline:
                 self.history["file_hashes"][file_hash] = reel_id
                 if title not in self.history["titles"]:
                     self.history["titles"].append(title)
-
                 self._save_history()
                 return True
-            else:
-                logger.error(f"YouTube upload failed for {reel_id}.")
-                return False
+            return False
 
         finally:
             self.downloader.cleanup_file(file_path)
 
-    def run_sync(self, dry_run: bool = False, max_uploads: int = None, username_override: str = None):
+    def run_instagram_sync(self, dry_run: bool = False, max_uploads: int = None, username_override: str = None):
         target_cfg = self.config["instagram_target"]
         username = username_override or target_cfg.get("username", "webtoonofficial")
         check_count = target_cfg.get("check_recent_count", 8)
-        limit = max_uploads or self.config["youtube_settings"].get("max_uploads_per_run", 2)
+        limit = max_uploads or self.config["youtube_settings"].get("max_uploads_per_run", 1)
 
         logger.info(f"Fetching latest {check_count} reels from @{username}...")
         try:
             recent_reels = self.downloader.get_recent_reels_metadata(username, count=check_count)
         except InstagramFetchError as e:
             logger.error(f"Could not fetch reels from Instagram: {e}")
-            logger.error("If running on GitHub Actions, add IG_SESSIONID or IG_COOKIES_TXT in repository Secrets.")
             sys.exit(1)
-
-        if not recent_reels:
-            logger.warning(f"No reels retrieved for @{username}.")
-            return
 
         uploaded_count = 0
         for reel in recent_reels:
             reel_id = reel["id"]
-            reel_url = reel["url"]
-            preliminary_caption = reel.get("description") or reel.get("title") or ""
-
             if self.is_already_processed(reel_id):
-                status = self.history["uploaded_reels"][reel_id].get("status", "UPLOADED")
-                logger.info(f"Reel {reel_id} already in history ({status}). Skipping duplicate.")
                 continue
-
             success = self.process_reel(
                 reel_id=reel_id,
-                reel_url=reel_url,
+                reel_url=reel["url"],
                 dry_run=dry_run,
-                preliminary_caption=preliminary_caption
+                preliminary_caption=reel.get("description") or reel.get("title") or ""
             )
             if success:
                 uploaded_count += 1
                 if uploaded_count >= limit:
-                    logger.info(f"Reached batch upload limit ({limit}). Stopping this run.")
                     break
                 time.sleep(10)
 
-        logger.info(f"Batch completed. Uploaded {uploaded_count} unique Manga/Anime Short(s).")
+        logger.info(f"Batch completed. Uploaded {uploaded_count} unique Short(s).")
+
 
 def main():
-    parser = argparse.ArgumentParser(description="Automate Instagram Reels to YouTube Shorts (Manga/Anime Exclusive)")
+    parser = argparse.ArgumentParser(description="Manhwa Realm 24/7 Copyright-Free YouTube Shorts Automation")
+    parser.add_argument("--mode", choices=["original", "instagram"], default="original", help="Pipeline mode (default: original copyright-free Shorts)")
+    parser.add_argument("--medium", type=str, default="auto", help="Filter category for original mode: auto, Manhwa, Anime, Manga, Manhua")
     parser.add_argument("--dry-run", action="store_true", help="Simulate execution without uploading to YouTube")
     parser.add_argument("--single-url", type=str, help="Process and upload a specific Instagram Reel URL directly")
-    parser.add_argument("--username", type=str, help="Override target Instagram username")
+    parser.add_argument("--username", type=str, help="Override target Instagram username (instagram mode)")
     parser.add_argument("--max-uploads", type=int, help="Override max uploads for this run")
     args = parser.parse_args()
 
@@ -273,12 +394,19 @@ def main():
         match = re.search(r'/reel/([A-Za-z0-9_-]+)', args.single_url)
         reel_id = match.group(1) if match else f"manual_{int(time.time())}"
         pipeline.process_reel(reel_id, args.single_url, dry_run=args.dry_run)
-    else:
-        pipeline.run_sync(
+    elif args.mode == "instagram":
+        pipeline.run_instagram_sync(
             dry_run=args.dry_run,
             max_uploads=args.max_uploads,
             username_override=args.username if args.username and args.username.strip() else None
         )
+    else:
+        pipeline.run_original_sync(
+            dry_run=args.dry_run,
+            max_uploads=args.max_uploads,
+            medium_filter=args.medium
+        )
+
 
 if __name__ == "__main__":
     main()

@@ -7,18 +7,24 @@ on:
     - cron: '30 0,6,12,18 * * *'
   workflow_dispatch:
     inputs:
-      target_username:
-        description: 'Instagram Username to pull from (optional, overrides config)'
+      medium:
+        description: 'Content category (auto rotates Manhwa -> Anime -> Manga -> Manhua)'
+        required: false
+        type: choice
+        default: 'auto'
+        options:
+          - auto
+          - Manhwa
+          - Anime
+          - Manga
+          - Manhua
+      max_uploads:
+        description: 'Number of Shorts to generate & upload (default 1)'
         required: false
         type: string
-        default: ''
-      single_url:
-        description: 'Single Instagram Reel URL to upload immediately (optional)'
-        required: false
-        type: string
-        default: ''
+        default: '1'
       dry_run:
-        description: 'Dry run (simulate without uploading to YouTube)'
+        description: 'Dry run (generate video without uploading to YouTube)'
         required: false
         type: boolean
         default: false
@@ -36,6 +42,11 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Install System Fonts for Captions
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-dejavu-core
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -51,25 +62,15 @@ jobs:
         env:
           CLIENT_SECRET_JSON: ${{ secrets.CLIENT_SECRET_JSON }}
           TOKEN_JSON: ${{ secrets.TOKEN_JSON }}
-          IG_COOKIES_TXT: ${{ secrets.IG_COOKIES_TXT }}
         run: |
           echo "$CLIENT_SECRET_JSON" > client_secret.json
           echo "$TOKEN_JSON" > token.json
-          if [ -n "$IG_COOKIES_TXT" ]; then
-            echo "$IG_COOKIES_TXT" > ig_cookies.txt
-          fi
 
-      - name: Run Pipeline (Manga & Anime Reels to YouTube Shorts)
-        env:
-          IG_SESSIONID: ${{ secrets.IG_SESSIONID }}
-          IG_DS_USER_ID: ${{ secrets.IG_DS_USER_ID }}
+      - name: Generate & Upload Copyright-Free Short
         run: |
-          EXTRA_ARGS=""
-          if [ -n "${{ inputs.target_username }}" ]; then
-            EXTRA_ARGS="$EXTRA_ARGS --username ${{ inputs.target_username }}"
-          fi
-          if [ -n "${{ inputs.single_url }}" ]; then
-            EXTRA_ARGS="$EXTRA_ARGS --single-url ${{ inputs.single_url }}"
+          EXTRA_ARGS="--mode original --medium ${{ inputs.medium || 'auto' }}"
+          if [ -n "${{ inputs.max_uploads }}" ]; then
+            EXTRA_ARGS="$EXTRA_ARGS --max-uploads ${{ inputs.max_uploads }}"
           fi
           if [ "${{ inputs.dry_run }}" = "true" ]; then
             EXTRA_ARGS="$EXTRA_ARGS --dry-run"
@@ -84,4 +85,4 @@ jobs:
           git fetch origin main
           git rebase origin/main || true
           git add history.json
-          git diff --quiet && git diff --staged --quiet || (git commit -m "chore: record newly uploaded reels [skip ci]" && git push origin main)
+          git diff --quiet && git diff --staged --quiet || (git commit -m "chore: record newly uploaded short [skip ci]" && git push origin main)

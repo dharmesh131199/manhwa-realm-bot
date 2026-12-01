@@ -5,8 +5,10 @@ token.json
 ig_cookies.txt
 .env
 
-# Temporary Downloads and Logs
+# Temporary Downloads, Generated Videos, and Logs
 downloads/
+demo_output/
+generated_shorts/
 automation.log
 *.log
 
