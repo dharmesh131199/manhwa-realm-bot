@@ -49,7 +49,7 @@ winget install Python.Python.3.11
 ```
 Open a terminal in this directory and install the required packages:
 ```bash
-cd C:\Users\Qtonz\.gemini\antigravity\scratch\insta-to-shorts
+cd "G:\antygravity data\scratch\insta-to-shorts"
 pip install -r requirements.txt
 ```
 
