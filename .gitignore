@@ -2,6 +2,7 @@
 client_secret.json
 client_secret*.json
 token.json
+ig_cookies.txt
 .env
 
 # Temporary Downloads and Logs

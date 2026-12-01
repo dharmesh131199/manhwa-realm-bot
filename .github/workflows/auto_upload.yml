@@ -2,8 +2,9 @@ name: Auto Upload Reels to YouTube Shorts
 
 on:
   schedule:
-    # Runs automatically every 6 hours 24/7 in the cloud
-    - cron: '0 */6 * * *'
+    # Runs at 12:00 AM, 6:00 AM, 12:00 PM, and 6:00 PM IST (+05:30)
+    # 18:30 UTC = 12:00 AM IST | 00:30 UTC = 6:00 AM IST | 06:30 UTC = 12:00 PM IST | 12:30 UTC = 6:00 PM IST
+    - cron: '30 0,6,12,18 * * *'
   workflow_dispatch:
     inputs:
       target_username:
@@ -50,11 +51,18 @@ jobs:
         env:
           CLIENT_SECRET_JSON: ${{ secrets.CLIENT_SECRET_JSON }}
           TOKEN_JSON: ${{ secrets.TOKEN_JSON }}
+          IG_COOKIES_TXT: ${{ secrets.IG_COOKIES_TXT }}
         run: |
           echo "$CLIENT_SECRET_JSON" > client_secret.json
           echo "$TOKEN_JSON" > token.json
+          if [ -n "$IG_COOKIES_TXT" ]; then
+            echo "$IG_COOKIES_TXT" > ig_cookies.txt
+          fi
 
       - name: Run Pipeline (Manga & Anime Reels to YouTube Shorts)
+        env:
+          IG_SESSIONID: ${{ secrets.IG_SESSIONID }}
+          IG_DS_USER_ID: ${{ secrets.IG_DS_USER_ID }}
         run: |
           EXTRA_ARGS=""
           if [ -n "${{ inputs.target_username }}" ]; then
@@ -69,6 +77,7 @@ jobs:
           python main.py $EXTRA_ARGS
 
       - name: Commit Updated Upload History (Prevent Duplicates)
+        if: always()
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"

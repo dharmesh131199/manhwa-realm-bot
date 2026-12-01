@@ -7,8 +7,9 @@ logger = logging.getLogger(__name__)
 # Core keywords defining Manga, Manhwa, Manhua, and Anime content
 DEFAULT_MANGA_ANIME_KEYWORDS = [
     # Mediums & Formats
-    "manga", "manhwa", "manhua", "anime", "webtoon", "webnovel", "light novel",
-    "otaku", "cosplay", "scan", "scans", "mangaedit", "animedit",
+    "manga", "manhwa", "manhua", "anime", "webtoon", "webtoons", "webnovel", "light novel",
+    "otaku", "cosplay", "scan", "scans", "mangaedit", "mangaedits", "manhwaedit", "manhwaedits",
+    "animedit", "animeedit", "animeedits", "webtoonedit", "webtoonedits",
     
     # Common Tropes & Subgenres (Murim, Cultivation, Isekai, System)
     "cultivation", "cultivator", "murim", "isekai", "reincarnation", "reincarnated",
@@ -20,14 +21,16 @@ DEFAULT_MANGA_ANIME_KEYWORDS = [
     # Progress / Chapter indicators
     "chapter", "ch.", "ep.", "episode", "season", "vol.", "volume",
     
-    # Major Known Series Titles / Franchises
-    "solo leveling", "nano machine", "martial peak", "magic emperor",
-    "tensura", "rimuru", "guy crimson", "diablo", "slime",
-    "demon slayer", "kimetsu", "jujutsu kaisen", "jjk", "naruto", "one piece",
-    "bleach", "attack on titan", "aot", "chainsaw man", "black clover",
-    "lookism", "wind breaker", "omniscient reader", "orv", "the beginning after the end",
-    "tbate", "catastrophic necromancer", "scumbag tycoon", "peerless regression",
-    "rich tycoon"
+    # Major Known Series Titles / Franchises (including hashtag forms)
+    "solo leveling", "sololeveling", "nano machine", "nanomachine", "martial peak", "martialpeak",
+    "magic emperor", "magicemperor", "tensura", "rimuru", "guy crimson", "diablo", "slime",
+    "demon slayer", "demonslayer", "kimetsu", "jujutsu kaisen", "jujutsukaisen", "jjk",
+    "naruto", "one piece", "onepiece", "bleach", "attack on titan", "attackontitan", "aot",
+    "chainsaw man", "chainsawman", "black clover", "blackclover",
+    "lookism", "wind breaker", "windbreaker", "omniscient reader", "omniscientreadersviewpoint",
+    "orv", "the beginning after the end", "tbate", "catastrophic necromancer",
+    "scumbag tycoon", "peerless regression", "rich tycoon", "remarried empress",
+    "theremarriedempress", "towerofgod", "unordinary", "true beauty", "lore olympus"
 ]
 
 DEFAULT_BLOCKED_KEYWORDS = [
@@ -41,12 +44,14 @@ class ContentFilter:
         self.enabled = cfg.get("enabled", True)
         self.strict_mode = cfg.get("strict_mode", True)
         
-        # Load custom keywords if provided, else use default comprehensive list
+        # Merge default manga/anime keywords with any custom keywords from config
         custom_allowed = cfg.get("allowed_keywords", [])
-        self.allowed_keywords = set([k.lower() for k in (custom_allowed or DEFAULT_MANGA_ANIME_KEYWORDS)])
+        self.allowed_keywords = set([k.lower() for k in DEFAULT_MANGA_ANIME_KEYWORDS])
+        self.allowed_keywords.update([k.lower() for k in custom_allowed])
         
         custom_blocked = cfg.get("blocked_keywords", [])
-        self.blocked_keywords = set([k.lower() for k in (custom_blocked or DEFAULT_BLOCKED_KEYWORDS)])
+        self.blocked_keywords = set([k.lower() for k in DEFAULT_BLOCKED_KEYWORDS])
+        self.blocked_keywords.update([k.lower() for k in custom_blocked])
         
         self.min_matches = cfg.get("min_keyword_matches", 1)
 

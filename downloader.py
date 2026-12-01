@@ -1,16 +1,22 @@
 import os
-import glob
 import re
 import logging
+from http.cookiejar import MozillaCookieJar
 from typing import List, Dict, Optional
 import requests
 import instaloader
 
 logger = logging.getLogger(__name__)
 
+
+class InstagramFetchError(RuntimeError):
+    """Raised when Instagram blocks or fails to return profile/post data."""
+
+
 class InstagramReelsDownloader:
-    def __init__(self, download_dir: str = "downloads"):
+    def __init__(self, download_dir: str = "downloads", cookies_file: str = "ig_cookies.txt"):
         self.download_dir = download_dir
+        self.cookies_file = cookies_file
         os.makedirs(self.download_dir, exist_ok=True)
         self.loader = instaloader.Instaloader(
             download_pictures=False,
@@ -22,6 +28,39 @@ class InstagramReelsDownloader:
             compress_json=False,
             quiet=True
         )
+        self._configure_auth()
+
+    def _configure_auth(self):
+        """Loads Instagram session cookies from ig_cookies.txt or IG_SESSIONID env var if provided."""
+        if self.cookies_file and os.path.exists(self.cookies_file) and os.path.getsize(self.cookies_file) > 0:
+            try:
+                jar = MozillaCookieJar(self.cookies_file)
+                jar.load(ignore_discard=True, ignore_expires=True)
+                self.loader.context._session.cookies.update(jar)
+                csrf = self.loader.context._session.cookies.get("csrftoken")
+                if csrf:
+                    self.loader.context._session.headers.update({"X-CSRFToken": csrf})
+                logger.info(f"Loaded Instagram cookies from {self.cookies_file}.")
+                return
+            except Exception as e:
+                logger.warning(f"Failed to load {self.cookies_file}: {e}")
+
+        session_id = os.environ.get("IG_SESSIONID", "").strip()
+        if session_id:
+            session = self.loader.context._session
+            session.cookies.set("sessionid", session_id, domain=".instagram.com", path="/")
+            ds_user_id = os.environ.get("IG_DS_USER_ID", "").strip()
+            if ds_user_id:
+                session.cookies.set("ds_user_id", ds_user_id, domain=".instagram.com", path="/")
+            try:
+                # Warm up session to obtain a fresh csrftoken for authenticated GraphQL calls
+                resp = session.get("https://www.instagram.com/", timeout=15)
+                csrf = session.cookies.get("csrftoken") or resp.cookies.get("csrftoken")
+                if csrf:
+                    session.headers.update({"X-CSRFToken": csrf})
+            except Exception as e:
+                logger.warning(f"Could not fetch CSRF token with IG_SESSIONID: {e}")
+            logger.info("Configured Instagram session using IG_SESSIONID.")
 
     def extract_shortcode(self, url: str) -> Optional[str]:
         match = re.search(r'/(?:reel|p)/([A-Za-z0-9_-]+)', url)
@@ -30,13 +69,13 @@ class InstagramReelsDownloader:
     def get_recent_reels_metadata(self, username: str, count: int = 5) -> List[Dict]:
         """
         Scrapes metadata for the latest public reels/videos from an Instagram profile.
-        Returns a list of dictionaries: {id, url, title, description, uploader}.
+        Raises InstagramFetchError if Instagram blocks or redirects the request.
         """
         reels = []
         try:
             logger.info(f"Connecting to Instagram profile @{username}...")
             profile = instaloader.Profile.from_username(self.loader.context, username)
-            
+
             checked = 0
             for post in profile.get_posts():
                 if post.is_video:
@@ -51,13 +90,14 @@ class InstagramReelsDownloader:
                     })
                     if len(reels) >= count:
                         break
-                
+
                 checked += 1
-                if checked >= count * 4:  # Don't scan indefinitely if mostly images
+                if checked >= count * 4:
                     break
 
         except Exception as e:
             logger.error(f"Error fetching reels list for @{username}: {e}")
+            raise InstagramFetchError(f"Instagram fetch failed for @{username}: {e}") from e
 
         return reels
 
@@ -76,7 +116,7 @@ class InstagramReelsDownloader:
         try:
             logger.info(f"Fetching video stream for shortcode: {shortcode}...")
             post = instaloader.Post.from_shortcode(self.loader.context, shortcode)
-            
+
             if not post.is_video or not post.video_url:
                 logger.error(f"Post {shortcode} does not contain a video stream.")
                 return None
@@ -85,7 +125,6 @@ class InstagramReelsDownloader:
             caption = post.caption or ""
             duration = getattr(post, 'video_duration', 0) or 0
 
-            # Stream download to disk
             headers = {
                 "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
             }

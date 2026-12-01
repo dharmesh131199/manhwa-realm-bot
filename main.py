@@ -1,11 +1,12 @@
 import os
+import sys
 import json
 import time
 import hashlib
 import argparse
 import logging
 from datetime import datetime, timezone
-from downloader import InstagramReelsDownloader
+from downloader import InstagramReelsDownloader, InstagramFetchError
 from transformer import CaptionTransformer
 from uploader import YouTubeUploader
 from filter import ContentFilter
@@ -220,7 +221,12 @@ class ReelToShortsPipeline:
         limit = max_uploads or self.config["youtube_settings"].get("max_uploads_per_run", 2)
 
         logger.info(f"Fetching latest {check_count} reels from @{username}...")
-        recent_reels = self.downloader.get_recent_reels_metadata(username, count=check_count)
+        try:
+            recent_reels = self.downloader.get_recent_reels_metadata(username, count=check_count)
+        except InstagramFetchError as e:
+            logger.error(f"Could not fetch reels from Instagram: {e}")
+            logger.error("If running on GitHub Actions, add IG_SESSIONID or IG_COOKIES_TXT in repository Secrets.")
+            sys.exit(1)
 
         if not recent_reels:
             logger.warning(f"No reels retrieved for @{username}.")
