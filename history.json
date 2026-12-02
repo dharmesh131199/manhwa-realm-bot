@@ -32,16 +32,30 @@
       "file_hash": "c73b2fe1d328ce60e64be68a299218206718d78ebb7d84d3f3b04206a2641464",
       "status": "UPLOADED",
       "uploaded_at": "2026-12-02T03:23:54.737335+00:00"
+    },
+    "anilist_182066": {
+      "source": "anilist_original",
+      "medium": "Manhwa",
+      "anilist_id": 182066,
+      "series_title": "The Regressed Mercenary Has a Plan",
+      "youtube_video_id": "dRAc0PF1hSE",
+      "youtube_short_url": "https://www.youtube.com/shorts/dRAc0PF1hSE",
+      "title": "If You Loved Solo Leveling, Read The Regressed Mercenary Has a Plan #Shorts",
+      "file_hash": "9fe39f3582336492339373ccd4da15852c28af6143ad54e6fdde88ceb97183d5",
+      "status": "UPLOADED",
+      "uploaded_at": "2026-12-02T06:34:34.865774+00:00"
     }
   },
   "file_hashes": {
     "58afcea16985c337ee30b4ad33ffd79b962b72c5572cf09b84284a599f330414": "DgIw5p2NWYK",
     "99b845872b45767b5f7756175f1bd274819b2d9af31aa2fc89d8a494d1ef4ba3": "anilist_105398",
-    "c73b2fe1d328ce60e64be68a299218206718d78ebb7d84d3f3b04206a2641464": "anilist_16498"
+    "c73b2fe1d328ce60e64be68a299218206718d78ebb7d84d3f3b04206a2641464": "anilist_16498",
+    "9fe39f3582336492339373ccd4da15852c28af6143ad54e6fdde88ceb97183d5": "anilist_182066"
   },
   "titles": [
     "it all began on the subway #Shorts",
     "Must-Read Action Manhwa: Solo Leveling #Shorts",
-    "Must-Watch Action Anime: Attack on Titan #Shorts"
+    "Must-Watch Action Anime: Attack on Titan #Shorts",
+    "If You Loved Solo Leveling, Read The Regressed Mercenary Has a Plan #Shorts"
   ]
 }

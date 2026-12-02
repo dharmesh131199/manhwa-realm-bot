@@ -23,16 +23,16 @@ Choose one of these proven channel identities:
 *Paste this into **YouTube Studio > Customization > Basic info > Description**:*
 
 ```text
-Welcome to your daily source for the best Manga, Manhwa, Manhua, and Anime edits! 🔥
+Welcome to Manhwa Realm — your daily source for fast, spoiler-free Manhwa, Manga, Manhua, and Anime recommendations! 🔥
 
-We bring you thrilling recommendations, overpowered main character moments, cultivation lore, and hidden gems across the webtoon universe.
+Every day we spotlight top-rated and trending series with quick story hooks, fan ratings, and hidden gems you need on your reading list.
 
-⚡ New Shorts Uploaded Daily!
-☛ Hit SUBSCRIBE and turn on 🔔 NOTIFICATIONS to never miss a recommendation!
+⚡ 3 New Narrated Shorts Every Day!
+☛ Hit SUBSCRIBE and turn on 🔔 NOTIFICATIONS to discover your next favorite series!
 
 📧 Business & Inquiries: [your-email@gmail.com]
 
-⚠️ Disclaimer: All rights belong to their respective authors, artists, and scanlation studios. If you are a copyright owner and want your content removed or credited differently, please contact us directly at [your-email@gmail.com] and we will address it promptly!
+ℹ️ Note: Artwork is used strictly for commentary, review, and recommendation purposes under fair use. All rights belong to their respective authors and publishers.
 ```
 
 ---
@@ -41,7 +41,7 @@ We bring you thrilling recommendations, overpowered main character moments, cult
 *Paste this comma-separated list into **YouTube Studio > Settings > Channel > Basic info > Keywords**:*
 
 ```text
-manga, manhwa, manhua, anime, manga shorts, manhwa shorts, best manhwa, top 10 manhwa, cultivation manhwa, system manhwa, regression manhwa, solo leveling, nano machine, martial peak, isekai, op mc, manga recommendation, anime edits, manga edit, webtoon, murim, action manhwa, reincarnation manhwa
+manhwa recommendations, manga recommendations, anime recommendations, manhwa shorts, manga shorts, best manhwa to read, top manhwa, trending manhwa, solo leveling like manhwa, cultivation manhwa, system manhwa, regression manhwa, murim manhwa, action manhwa, manhua, webtoon, manhwa recap, anime picks, manhwa realm
 ```
 
 ---
