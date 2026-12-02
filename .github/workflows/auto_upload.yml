@@ -2,10 +2,11 @@ name: Auto Upload Reels to YouTube Shorts
 
 on:
   schedule:
-    # Twice daily at 01:17 UTC (6:47 AM IST) and 14:17 UTC (7:47 PM IST)
+    # Three times daily at 01:17 UTC (6:47 AM IST), 08:17 UTC (1:47 PM IST), and 15:17 UTC (8:47 PM IST)
     # Slot 1 (6:47 AM IST): US/Canada prime evening (8:17 PM EST / 5:17 PM PST) + India morning commute
-    # Slot 2 (7:47 PM IST): India/SEA prime evening (8-10 PM IST) + Europe afternoon
-    - cron: '17 1,14 * * *'
+    # Slot 2 (1:47 PM IST): India lunch break + SEA late afternoon + Europe morning
+    # Slot 3 (8:47 PM IST): India/SEA peak prime evening + Europe afternoon + US morning
+    - cron: '17 1,8,15 * * *'
   workflow_dispatch:
     inputs:
       medium:
