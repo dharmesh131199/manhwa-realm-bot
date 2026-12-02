@@ -2,10 +2,10 @@ name: Auto Upload Reels to YouTube Shorts
 
 on:
   schedule:
-    # Once daily at 14:17 UTC = 7:47 PM IST (+05:30)
-    # Optimal Shorts window: hits India/SEA evening peak (8-10 PM IST), EU afternoon/evening, and primes for US peak.
-    # Odd minute (:17) avoids GitHub Actions :00/:30 cron queue delays.
-    - cron: '17 14 * * *'
+    # Twice daily at 01:17 UTC (6:47 AM IST) and 14:17 UTC (7:47 PM IST)
+    # Slot 1 (6:47 AM IST): US/Canada prime evening (8:17 PM EST / 5:17 PM PST) + India morning commute
+    # Slot 2 (7:47 PM IST): India/SEA prime evening (8-10 PM IST) + Europe afternoon
+    - cron: '17 1,14 * * *'
   workflow_dispatch:
     inputs:
       medium:
