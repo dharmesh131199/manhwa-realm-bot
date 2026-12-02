@@ -2,9 +2,10 @@ name: Auto Upload Reels to YouTube Shorts
 
 on:
   schedule:
-    # Runs at 12:00 AM, 6:00 AM, 12:00 PM, and 6:00 PM IST (+05:30)
-    # 18:30 UTC = 12:00 AM IST | 00:30 UTC = 6:00 AM IST | 06:30 UTC = 12:00 PM IST | 12:30 UTC = 6:00 PM IST
-    - cron: '30 0,6,12,18 * * *'
+    # Once daily at 14:17 UTC = 7:47 PM IST (+05:30)
+    # Optimal Shorts window: hits India/SEA evening peak (8-10 PM IST), EU afternoon/evening, and primes for US peak.
+    # Odd minute (:17) avoids GitHub Actions :00/:30 cron queue delays.
+    - cron: '17 14 * * *'
   workflow_dispatch:
     inputs:
       medium:
@@ -82,7 +83,9 @@ jobs:
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
-          git fetch origin main
-          git rebase origin/main || true
           git add history.json
-          git diff --quiet && git diff --staged --quiet || (git commit -m "chore: record newly uploaded short [skip ci]" && git push origin main)
+          if ! git diff --quiet --staged; then
+            git commit -m "chore: record newly uploaded short [skip ci]"
+            git pull --rebase origin main
+            git push origin main
+          fi
