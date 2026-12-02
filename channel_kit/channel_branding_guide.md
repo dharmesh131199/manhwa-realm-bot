@@ -49,33 +49,34 @@ manhwa recommendations, manga recommendations, anime recommendations, manhwa sho
 ## 4. Default Upload Settings
 *Go to **YouTube Studio > Settings > Upload defaults**:*
 
-### Title:
-Leave blank (the automation generates custom hook titles automatically).
-
-### Description:
+### Basic info tab:
+* **Title:** Leave blank *(the automation generates custom curiosity hook titles automatically)*.
+* **Description:**
 ```text
-🔥 Welcome to the channel! Your daily destination for the best Manga, Manhwa, and Anime highlights.
+🔥 Welcome to Manhwa Realm — fast, spoiler-free Manhwa, Manga, Manhua & Anime recommendations!
 
-📖 Series Name: [Check Video / Pinned Comment]
-🔔 Subscribe for daily Manga & Manhwa recommendations!
+📖 Have you read or watched this series? Rate it 1–10 in the comments!
+🔔 Subscribe to @ManhwaRealmShorts for 3 daily picks!
 
 ---
-⚠️ COPYRIGHT & FAIR USE DISCLAIMER:
-All rights belong to their respective original authors, illustrators, and publishers. If you own the rights to any material featured here and wish to have it credited or removed, please contact us at [your-email@gmail.com].
+ℹ️ FAIR USE & ATTRIBUTION:
+Artwork and synopsis commentary are used for review, recommendation, and transformative storytelling. All rights belong to their respective authors and publishers.
 
-#manga #manhwa #anime #mangarecommendations #shorts #mangaedit #manhua #webtoon
+#manhwa #manga #anime #manhwarealm #mangarecommendations #shorts
 ```
-
-### Visibility:
-Set to **Public** (or **Unlisted** if you prefer to review videos first).
-
-### Category:
-* **Entertainment** (Category ID: 24) OR **Film & Animation** (Category ID: 1).
-
-### Tags:
+* **Visibility:** `Public`
+* **Tags:**
 ```text
-manga, manhwa, manhua, anime, manga shorts, manhwa recommendations, anime edit, webtoon, shorts, mangaedit
+manhwa, manga, manhua, anime, manhwa recommendations, manga recommendations, anime recommendations, manhwa shorts, manhwa realm, shorts
 ```
+
+### Advanced settings tab:
+* **License:** Standard YouTube License
+* **Category:** `Entertainment` (or `Film & Animation`)
+* **Video language:** `English`
+* **Caption certification:** `This content has never aired on television in the U.S.`
+* **Title and description language:** `English`
+* **Comments:** `On` (Allow all or Hold potentially inappropriate comments)
 
 ---
 
