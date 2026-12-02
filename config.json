@@ -6,7 +6,7 @@
   "original_generator": {
     "enabled": true,
     "voice": "en-US-AndrewMultilingualNeural",
-    "voice_rate": "+8%",
+    "voice_rate": "+12%",
     "output_dir": "generated_shorts",
     "categories": [
       { "label": "Manhwa", "type": "MANGA", "country": "KR" },

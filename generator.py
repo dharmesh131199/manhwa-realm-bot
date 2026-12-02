@@ -13,7 +13,7 @@ from typing import List, Dict, Tuple, Optional
 import requests
 import edge_tts
 import imageio_ffmpeg
-from PIL import Image, ImageDraw, ImageFont, ImageFilter
+from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageOps
 
 logger = logging.getLogger(__name__)
 
@@ -21,9 +21,9 @@ WIDTH, HEIGHT = 1080, 1920
 FPS = 30
 
 ANILIST_QUERY = """
-query ($page: Int, $perPage: Int, $type: MediaType, $country: CountryCode) {
+query ($page: Int, $perPage: Int, $type: MediaType, $country: CountryCode, $sort: [MediaSort]) {
   Page(page: $page, perPage: $perPage) {
-    media(type: $type, countryOfOrigin: $country, sort: POPULARITY_DESC, isAdult: false) {
+    media(type: $type, countryOfOrigin: $country, sort: $sort, isAdult: false) {
       id
       type
       title {
@@ -38,6 +38,17 @@ query ($page: Int, $perPage: Int, $type: MediaType, $country: CountryCode) {
       coverImage {
         extraLarge
         large
+      }
+      bannerImage
+      characters(sort: FAVOURITES_DESC, perPage: 4) {
+        nodes {
+          name {
+            full
+          }
+          image {
+            large
+          }
+        }
       }
       description(asHtml: false)
       siteUrl
@@ -77,13 +88,20 @@ def find_regular_font(size: int) -> ImageFont.FreeTypeFont:
 
 
 class OriginalShortGenerator:
-    def __init__(self, output_dir: str = "generated_shorts", voice: str = "en-US-AndrewMultilingualNeural", voice_rate: str = "+8%"):
+    def __init__(self, output_dir: str = "generated_shorts", voice: str = "en-US-AndrewMultilingualNeural", voice_rate: str = "+12%"):
         self.output_dir = output_dir
         self.voice = voice
         self.voice_rate = voice_rate
         os.makedirs(self.output_dir, exist_ok=True)
 
-    def fetch_candidates(self, media_type: str = "MANGA", country: str = "KR", page: int = 1, per_page: int = 15) -> List[Dict]:
+    def fetch_candidates(
+        self,
+        media_type: str = "MANGA",
+        country: str = "KR",
+        page: int = 1,
+        per_page: int = 15,
+        sort: str = "TRENDING_DESC",
+    ) -> List[Dict]:
         resp = requests.post(
             "https://graphql.anilist.co",
             json={
@@ -93,6 +111,7 @@ class OriginalShortGenerator:
                     "perPage": per_page,
                     "type": media_type,
                     "country": country,
+                    "sort": [sort],
                 },
             },
             timeout=20,
@@ -115,32 +134,48 @@ class OriginalShortGenerator:
         return (media["title"].get("english") or media["title"].get("romaji") or "Unknown Series").strip()
 
     def build_narration_script(self, media: Dict, medium_label: str) -> str:
+        """
+        Builds a tight, high-retention 14-18 second Shorts script:
+        1. Curiosity-gap scroll-stopper hook
+        2. 1-2 ultra-punchy premise sentences (<= 32 words)
+        3. Comment-bait rating CTA
+        """
         title = self.get_display_title(media)
         score = media.get("averageScore") or 85
         genres = media.get("genres") or ["Action", "Fantasy"]
-        genre_text = " and ".join(genres[:2])
-        desc = self.clean_description(media.get("description", ""))
+        top_genre = genres[0] if genres else "Action"
+        med_lower = medium_label.lower()
+        verb = "watch" if med_lower == "anime" else "read"
+        past_verb = "watched" if med_lower == "anime" else "read"
 
+        hooks = [
+            f"Stop scrolling if you love insane {top_genre.lower()} {med_lower}!",
+            f"Everyone is sleeping on this {top_genre.lower()} {med_lower}!",
+            f"Wait until you hear the premise of {title}!",
+            f"If you loved Solo Leveling, {verb} {title} next!",
+            f"This {score} percent rated {med_lower} hooks you in chapter one!",
+        ]
+        hook = hooks[media["id"] % len(hooks)]
+
+        desc = self.clean_description(media.get("description", ""))
         sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", desc) if len(s.strip()) > 15]
         body_sentences = []
         word_count = 0
-        for s in sentences[:3]:
+        for s in sentences[:2]:
             words = s.split()
-            if word_count + len(words) > 55 and body_sentences:
+            if word_count + len(words) > 32 and body_sentences:
                 break
             body_sentences.append(s)
             word_count += len(words)
 
         if not body_sentences:
-            body_sentences = [f"A must-watch {genre_text} story packed with intense moments and unforgettable twists."
-                              if medium_label.lower() == "anime"
-                              else f"A must-read {genre_text} series packed with intense moments and unforgettable twists."]
+            body_sentences = [f"Expect nonstop {top_genre.lower()} twists and an unstoppable protagonist."]
 
-        verb = "watch" if medium_label.lower() == "anime" else "read"
-        hook = f"Looking for a top-tier {genre_text} {medium_label.lower()}? You need to {verb} {title}!"
-        outro = f"Rated {score} percent by fans. Subscribe to Manhwa Realm for daily picks!"
+        # Mention title cleanly if hook didn't include it
+        intro_bridge = "" if title.lower() in hook.lower() else f"It is called {title}. "
+        outro = f"Have you {past_verb} this yet? Rate it out of ten in the comments!"
 
-        return " ".join([hook] + body_sentences + [outro])
+        return f"{hook} {intro_bridge}{' '.join(body_sentences)} {outro}"
 
     def build_youtube_metadata(self, media: Dict, medium_label: str, default_tags: List[str], append_hashtags: str) -> Tuple[str, str, List[str]]:
         title = self.get_display_title(media)
@@ -149,16 +184,21 @@ class OriginalShortGenerator:
         top_genre = genres[0] if genres else "Action"
         desc = self.clean_description(media.get("description", ""))
         site_url = media.get("siteUrl", "")
+        verb = "Watch" if medium_label.lower() == "anime" else "Read"
 
-        # Craft punchy SEO YouTube Shorts Title (<= 95 chars)
+        title_templates = [
+            f"Stop Scrolling! This {medium_label} Is Insane: {title}",
+            f"Everyone Is Sleeping On This {top_genre} {medium_label}: {title}",
+            f"If You Loved Solo Leveling, {verb} {title}",
+            f"This {score}% Rated {medium_label} Hooks You Fast: {title}",
+        ]
         suffix = " #Shorts"
-        candidate = f"Must-{('Watch' if medium_label.lower() == 'anime' else 'Read')} {top_genre} {medium_label}: {title}"
+        candidate = title_templates[media["id"] % len(title_templates)]
         max_len = 95 - len(suffix)
         if len(candidate) > max_len:
             candidate = candidate[:max_len].rsplit(" ", 1)[0]
         yt_title = f"{candidate}{suffix}"
 
-        # Description
         count_info = ""
         if media.get("chapters"):
             count_info = f"Chapters: {media['chapters']}"
@@ -183,7 +223,6 @@ class OriginalShortGenerator:
         ])
         yt_desc = "\n".join([line for line in desc_lines if line is not None])
 
-        # Tags
         genre_tags = [g.lower() for g in genres[:5]]
         title_slug = re.sub(r"[^a-zA-Z0-9\s]", "", title).lower().strip()
         tags = list(dict.fromkeys([title_slug, medium_label.lower()] + genre_tags + default_tags))[:15]
@@ -206,10 +245,10 @@ class OriginalShortGenerator:
                     if chunk["type"] == "WordBoundary":
                         timings.append({"text": chunk["text"], "start": start_sec, "end": end_sec})
 
-        return max(last_end + 0.8, 5.0), timings
+        return max(last_end + 0.6, 5.0), timings
 
     @staticmethod
-    def _group_caption_chunks(timings: List[Dict], fallback_text: str, total_dur: float, words_per_chunk: int = 4) -> List[Dict]:
+    def _group_caption_chunks(timings: List[Dict], fallback_text: str, total_dur: float, words_per_chunk: int = 3) -> List[Dict]:
         if not timings:
             words = fallback_text.split()
             chunks = [" ".join(words[i:i + words_per_chunk]) for i in range(0, len(words), words_per_chunk)]
@@ -243,7 +282,7 @@ class OriginalShortGenerator:
 
     @staticmethod
     def _generate_ambient_wav(out_wav: str, duration_sec: float, sample_rate: int = 44100):
-        """Synthesizes a 100% original copyright-free dark ambient synth chord pad."""
+        """Synthesizes a 100% original copyright-free dark synth pulse pad."""
         freqs = [110.0, 164.81, 220.0, 261.63, 329.63]
         num_samples = int(duration_sec * sample_rate)
         amp = 0.045
@@ -259,10 +298,10 @@ class OriginalShortGenerator:
                 frames = bytearray()
                 for n in range(start, end):
                     t = n / sample_rate
-                    env = min(1.0, t / 1.2) * min(1.0, (duration_sec - t) / 1.2)
-                    lfo = 0.75 + 0.25 * math.sin(2 * math.pi * 0.25 * t)
+                    env = min(1.0, t / 0.8) * min(1.0, (duration_sec - t) / 0.8)
+                    pulse = 0.70 + 0.30 * math.sin(2 * math.pi * 0.5 * t)
                     val = sum(math.sin(2 * math.pi * f * t) for f in freqs) / len(freqs)
-                    sample = int(max(-1.0, min(1.0, val * amp * env * lfo)) * 32767)
+                    sample = int(max(-1.0, min(1.0, val * amp * env * pulse)) * 32767)
                     frames.extend(struct.pack("<h", sample))
                 wf.writeframes(frames)
 
@@ -283,15 +322,58 @@ class OriginalShortGenerator:
             lines.append(cur)
         return lines
 
-    def _create_layout_assets(self, media: Dict, medium_label: str, cover_img: Image.Image, work_dir: str) -> Tuple[str, str]:
-        bg = cover_img.resize((WIDTH, HEIGHT), Image.Resampling.LANCZOS)
-        bg = bg.filter(ImageFilter.GaussianBlur(radius=36))
-        dark_tint = Image.new("RGB", (WIDTH, HEIGHT), (12, 10, 22))
-        bg = Image.blend(bg, dark_tint, alpha=0.68).convert("RGBA")
+    @staticmethod
+    def _download_image(url: str) -> Optional[Image.Image]:
+        if not url or "default.jpg" in url:
+            return None
+        try:
+            resp = requests.get(url, timeout=15)
+            resp.raise_for_status()
+            return Image.open(BytesIO(resp.content)).convert("RGB")
+        except Exception:
+            return None
 
-        card_w, card_h = 660, 940
+    def _collect_scene_images(self, media: Dict) -> Tuple[Image.Image, List[Image.Image]]:
+        """Collects cover art + character portraits + banner image for dynamic multi-scene cuts."""
+        cover_url = media["coverImage"].get("extraLarge") or media["coverImage"].get("large")
+        cover_img = self._download_image(cover_url)
+        if not cover_img:
+            raise RuntimeError("Cover image could not be downloaded.")
+
+        scenes = [cover_img]
+        # Add character art + banner
+        char_nodes = (media.get("characters") or {}).get("nodes") or []
+        for node in char_nodes:
+            img_url = (node.get("image") or {}).get("large")
+            im = self._download_image(img_url)
+            if im:
+                scenes.append(im)
+            if len(scenes) >= 4:
+                break
+
+        if media.get("bannerImage") and len(scenes) < 5:
+            banner_im = self._download_image(media["bannerImage"])
+            if banner_im:
+                scenes.insert(2 if len(scenes) >= 2 else 1, banner_im)
+
+        return cover_img, scenes[:5]
+
+    def _create_layout_assets(
+        self,
+        media: Dict,
+        medium_label: str,
+        cover_img: Image.Image,
+        scenes: List[Image.Image],
+        work_dir: str,
+    ) -> Tuple[List[str], str]:
+        bg = cover_img.resize((WIDTH, HEIGHT), Image.Resampling.LANCZOS)
+        bg = bg.filter(ImageFilter.GaussianBlur(radius=38))
+        dark_tint = Image.new("RGB", (WIDTH, HEIGHT), (10, 8, 20))
+        bg = Image.blend(bg, dark_tint, alpha=0.72).convert("RGBA")
+
+        card_w, card_h = 680, 960
         card_x = (WIDTH - card_w) // 2
-        card_y = 330
+        card_y = 320
 
         mask = Image.new("L", (WIDTH, HEIGHT), 255)
         mask_draw = ImageDraw.Draw(mask)
@@ -312,17 +394,17 @@ class OriginalShortGenerator:
         bb = draw.textbbox((0, 0), brand_text, font=brand_font)
         bw = bb[2] - bb[0] + 64
         bx = (WIDTH - bw) // 2
-        draw.rounded_rectangle([bx, 75, bx + bw, 140], radius=32, fill=(106, 27, 154, 235), outline=(199, 125, 255, 255), width=3)
-        draw.text((WIDTH // 2, 107), brand_text, font=brand_font, fill=(255, 255, 255, 255), anchor="mm")
+        draw.rounded_rectangle([bx, 72, bx + bw, 136], radius=32, fill=(106, 27, 154, 240), outline=(199, 125, 255, 255), width=3)
+        draw.text((WIDTH // 2, 104), brand_text, font=brand_font, fill=(255, 255, 255, 255), anchor="mm")
 
         # Title
         title = self.get_display_title(media)
-        title_font = find_bold_font(48)
+        title_font = find_bold_font(46)
         title_lines = self._wrap_text(draw, title.upper(), title_font, WIDTH - 120)[:2]
-        ty = 215 if len(title_lines) == 1 else 188
+        ty = 212 if len(title_lines) == 1 else 186
         for line in title_lines:
-            draw.text((WIDTH // 2, ty), line, font=title_font, fill=(255, 255, 255, 255), anchor="mm", stroke_width=4, stroke_fill=(0, 0, 0, 230))
-            ty += 56
+            draw.text((WIDTH // 2, ty), line, font=title_font, fill=(255, 255, 255, 255), anchor="mm", stroke_width=4, stroke_fill=(0, 0, 0, 235))
+            ty += 54
 
         # Score & Genres Pill
         score = media.get("averageScore") or 85
@@ -332,31 +414,35 @@ class OriginalShortGenerator:
         mb = draw.textbbox((0, 0), meta_text, font=meta_font)
         mw = min(WIDTH - 80, mb[2] - mb[0] + 64)
         mx = (WIDTH - mw) // 2
-        draw.rounded_rectangle([mx, 1300, mx + mw, 1360], radius=28, fill=(24, 18, 42, 235), outline=(0, 212, 255, 220), width=2)
-        draw.text((WIDTH // 2, 1330), meta_text, font=meta_font, fill=(0, 229, 255, 255), anchor="mm")
+        draw.rounded_rectangle([mx, 1310, mx + mw, 1370], radius=28, fill=(24, 18, 42, 235), outline=(0, 212, 255, 220), width=2)
+        draw.text((WIDTH // 2, 1340), meta_text, font=meta_font, fill=(0, 229, 255, 255), anchor="mm")
 
         # Bottom CTA
-        cta_font = find_regular_font(28)
-        draw.text((WIDTH // 2, 1825), "Subscribe @ManhwaRealmShorts for Daily Picks", font=cta_font, fill=(210, 210, 230, 220), anchor="mm")
+        cta_font = find_bold_font(28)
+        draw.text((WIDTH // 2, 1825), "RATE 1-10 IN COMMENTS  |  @ManhwaRealmShorts", font=cta_font, fill=(220, 220, 240, 230), anchor="mm")
 
         overlay_path = os.path.join(work_dir, "overlay_ui.png")
         bg.save(overlay_path)
 
-        cover_fit = cover_img.resize((1080, 1520), Image.Resampling.LANCZOS)
-        cover_path = os.path.join(work_dir, "cover_hd.png")
-        cover_fit.save(cover_path)
+        # Save each scene cleanly center-cropped to 1020x1440 (3:4.23 matches 680x960 card aspect)
+        scene_paths = []
+        for idx, simg in enumerate(scenes):
+            fitted = ImageOps.fit(simg, (1020, 1440), method=Image.Resampling.LANCZOS, centering=(0.5, 0.35))
+            sp = os.path.join(work_dir, f"scene_{idx:02d}.png")
+            fitted.save(sp)
+            scene_paths.append(sp)
 
-        return cover_path, overlay_path
+        return scene_paths, overlay_path
 
     def _render_caption_pngs(self, chunks: List[Dict], work_dir: str) -> List[Dict]:
-        cap_font = find_bold_font(54)
+        cap_font = find_bold_font(56)
         rendered = []
         for idx, ch in enumerate(chunks):
             img = Image.new("RGBA", (WIDTH, 320), (0, 0, 0, 0))
             draw = ImageDraw.Draw(img)
             lines = self._wrap_text(draw, ch["text"].upper(), cap_font, WIDTH - 140)[:3]
 
-            y = 160 - (len(lines) - 1) * 35
+            y = 160 - (len(lines) - 1) * 36
             for line in lines:
                 draw.text(
                     (WIDTH // 2, y),
@@ -367,7 +453,7 @@ class OriginalShortGenerator:
                     stroke_width=8,
                     stroke_fill=(0, 0, 0, 255),
                 )
-                y += 70
+                y += 72
 
             p = os.path.join(work_dir, f"cap_{idx:03d}.png")
             img.save(p)
@@ -375,7 +461,7 @@ class OriginalShortGenerator:
         return rendered
 
     def generate_short(self, media: Dict, medium_label: str) -> Optional[str]:
-        """Generates a 1080x1920 MP4 Short for the given AniList media item and returns its path."""
+        """Generates a dynamic multi-scene 1080x1920 MP4 Short and returns its local path."""
         media_id = media["id"]
         work_dir = os.path.join(self.output_dir, f"tmp_{media_id}")
         os.makedirs(work_dir, exist_ok=True)
@@ -389,49 +475,87 @@ class OriginalShortGenerator:
             duration, timings = asyncio.run(self._synthesize_voiceover(script, voice_mp3))
             logger.info(f"Synthesized voiceover ({duration:.2f}s, {len(timings)} word timestamps)")
 
-            chunks = self._group_caption_chunks(timings, script, duration, words_per_chunk=4)
+            chunks = self._group_caption_chunks(timings, script, duration, words_per_chunk=3)
             bgm_wav = os.path.join(work_dir, "bgm.wav")
             self._generate_ambient_wav(bgm_wav, duration)
 
-            cover_url = media["coverImage"].get("extraLarge") or media["coverImage"].get("large")
-            resp = requests.get(cover_url, timeout=20)
-            resp.raise_for_status()
-            cover_img = Image.open(BytesIO(resp.content)).convert("RGB")
-
-            cover_path, overlay_path = self._create_layout_assets(media, medium_label, cover_img, work_dir)
+            cover_img, scenes = self._collect_scene_images(media)
+            logger.info(f"Collected {len(scenes)} visual scenes (cover + characters/banner)")
+            scene_paths, overlay_path = self._create_layout_assets(media, medium_label, cover_img, scenes, work_dir)
             caption_assets = self._render_caption_pngs(chunks, work_dir)
 
             ffmpeg_exe = imageio_ffmpeg.get_ffmpeg_exe()
-            total_frames = int(math.ceil(duration * FPS))
 
-            cmd = [
-                ffmpeg_exe, "-y",
-                "-loop", "1", "-i", cover_path,
-                "-i", overlay_path,
-                "-i", voice_mp3,
-                "-i", bgm_wav,
-            ]
+            # Inputs:
+            # 0..N-1 : scene images (looped)
+            # N      : overlay_ui.png
+            # N+1    : voice.mp3
+            # N+2    : bgm.wav
+            # N+3..  : caption PNGs
+            n_scenes = len(scene_paths)
+            ui_idx = n_scenes
+            voice_idx = n_scenes + 1
+            bgm_idx = n_scenes + 2
+            cap_start_idx = n_scenes + 3
+
+            cmd = [ffmpeg_exe, "-y"]
+            for sp in scene_paths:
+                cmd.extend(["-loop", "1", "-i", sp])
+            cmd.extend(["-i", overlay_path, "-i", voice_mp3, "-i", bgm_wav])
             for cap in caption_assets:
                 cmd.extend(["-i", cap["path"]])
 
-            filters = [
-                f"[0:v]scale=1320:1880,zoompan=z='min(zoom+0.0012,1.15)':d={total_frames}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=680x960:fps={FPS}[zoomed]",
-                f"color=c=#0c0a16:s={WIDTH}x{HEIGHT}:d={duration:.2f}:r={FPS}[base];[base][zoomed]overlay=x=200:y=320:shortest=1[with_cover];[with_cover][1:v]overlay=0:0[with_ui]",
-            ]
+            filters = []
+            # Build animated zoompan per scene with smooth xfade transitions
+            trans_dur = 0.30 if n_scenes > 1 else 0.0
+            clip_dur = (duration + (n_scenes - 1) * trans_dur) / n_scenes + 0.15
+            clip_frames = int(math.ceil(clip_dur * FPS))
+
+            for idx in range(n_scenes):
+                if idx % 2 == 0:
+                    # Smooth zoom in
+                    z_expr = "min(zoom+0.0020,1.18)"
+                else:
+                    # Smooth zoom out from 1.18 -> 1.00
+                    z_expr = "if(lte(zoom,1.0),1.18,max(1.0,zoom-0.0020))"
+                filters.append(
+                    f"[{idx}:v]scale=1020:1440,zoompan=z='{z_expr}':d={clip_frames}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=680x960:fps={FPS},setpts=PTS-STARTPTS[sc{idx}]"
+                )
+
+            if n_scenes == 1:
+                slideshow_label = "sc0"
+            else:
+                transitions = ["fade", "wipeleft", "slideright", "smoothleft"]
+                prev_label = "sc0"
+                effective_step = clip_dur - 0.15 - trans_dur
+                for idx in range(1, n_scenes):
+                    out_label = f"xf{idx}"
+                    offset = max(0.2, idx * effective_step)
+                    tr = transitions[(idx - 1) % len(transitions)]
+                    filters.append(
+                        f"[{prev_label}][sc{idx}]xfade=transition={tr}:duration={trans_dur:.2f}:offset={offset:.3f}[{out_label}]"
+                    )
+                    prev_label = out_label
+                slideshow_label = prev_label
+
+            filters.append(
+                f"color=c=#0a0814:s={WIDTH}x{HEIGHT}:d={duration:.2f}:r={FPS}[base];"
+                f"[base][{slideshow_label}]overlay=x=200:y=320:shortest=1[with_cover];"
+                f"[with_cover][{ui_idx}:v]overlay=0:0[with_ui]"
+            )
 
             last_v = "with_ui"
             for i, cap in enumerate(caption_assets):
-                in_idx = 4 + i
+                in_idx = cap_start_idx + i
                 out_v = f"vcap{i}"
                 filters.append(
-                    f"[{last_v}][{in_idx}:v]overlay=0:1400:enable='between(t,{cap['start']:.3f},{cap['end']:.3f})'[{out_v}]"
+                    f"[{last_v}][{in_idx}:v]overlay=0:1410:enable='between(t,{cap['start']:.3f},{cap['end']:.3f})'[{out_v}]"
                 )
                 last_v = out_v
 
-            # Mix voice + soft ambient pad and normalize loudness to -14 LUFS for crisp mobile audio
             filters.append(
-                "[2:a]volume=1.4[v_audio];[3:a]volume=0.22[b_audio];"
-                "[v_audio][b_audio]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11[aout]"
+                f"[{voice_idx}:a]volume=1.4[v_audio];[{bgm_idx}:a]volume=0.22[b_audio];"
+                f"[v_audio][b_audio]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11[aout]"
             )
 
             cmd.extend([
@@ -448,7 +572,7 @@ class OriginalShortGenerator:
                 output_mp4,
             ])
 
-            logger.info("Rendering 1080x1920 Short via ffmpeg...")
+            logger.info("Rendering multi-scene 1080x1920 Short via ffmpeg...")
             res = subprocess.run(cmd, capture_output=True, text=True)
             if res.returncode != 0:
                 logger.error(f"FFmpeg render failed:\n{res.stderr}")

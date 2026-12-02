@@ -126,13 +126,15 @@ class ReelToShortsPipeline:
             label = cat["label"]
             media_type = cat["type"]
             country = cat["country"]
-            logger.info(f"Searching AniList for next un-uploaded {label} ({media_type}/{country})...")
+            # Alternate between TRENDING_DESC and POPULARITY_DESC for fresh viral picks + classics
+            sort_mode = "TRENDING_DESC" if len(self.history.get("uploaded_reels", {})) % 2 == 1 else "POPULARITY_DESC"
+            logger.info(f"Searching AniList for next un-uploaded {label} ({media_type}/{country}, sort={sort_mode})...")
 
             # Scan pages 1..8 until we find fresh un-uploaded items
             selected_media = None
             for page in range(1, 9):
                 try:
-                    candidates = self.generator.fetch_candidates(media_type=media_type, country=country, page=page, per_page=15)
+                    candidates = self.generator.fetch_candidates(media_type=media_type, country=country, page=page, per_page=15, sort=sort_mode)
                 except Exception as e:
                     logger.error(f"AniList fetch error on page {page}: {e}")
                     break
