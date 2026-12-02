@@ -206,26 +206,42 @@ class OriginalShortGenerator:
             count_info = f"Episodes: {media['episodes']}"
 
         desc_lines = [
-            f"Series: {title} ({medium_label})",
-            f"Score: {score}% | Genres: {', '.join(genres[:4])}",
+            f"{title} is a must-{'watch' if medium_label.lower() == 'anime' else 'read'} {', '.join(genres[:2])} {medium_label} rated {score}% by fans!",
+            "",
+            desc[:700],
+            "",
+            f"Series: {title} | Category: {medium_label} | Score: {score}%",
+            f"Genres: {', '.join(genres[:4])}",
         ]
         if count_info:
             desc_lines.append(count_info)
         desc_lines.extend([
             "",
-            desc[:700],
-            "",
-            "---",
-            f"Reference: {site_url}" if site_url else "",
-            "Subscribe to @ManhwaRealmShorts for daily Manhwa, Manga & Anime picks!",
+            f"Have you {'watched' if medium_label.lower() == 'anime' else 'read'} {title}? Rate it 1-10 in the comments!",
+            "Subscribe to @ManhwaRealmShorts for 3 daily Manhwa, Manga & Anime picks!",
             "",
             append_hashtags,
         ])
         yt_desc = "\n".join([line for line in desc_lines if line is not None])
 
-        genre_tags = [g.lower() for g in genres[:5]]
+        # Rich niche + title + genre tags (up to 450 chars total for YouTube limit)
+        genre_tags = [f"{g.lower()} {medium_label.lower()}" for g in genres[:3]] + [g.lower() for g in genres[:3]]
         title_slug = re.sub(r"[^a-zA-Z0-9\s]", "", title).lower().strip()
-        tags = list(dict.fromkeys([title_slug, medium_label.lower()] + genre_tags + default_tags))[:15]
+        raw_tags = [
+            title_slug,
+            f"{title_slug} {medium_label.lower()}" if title_slug else "",
+            medium_label.lower(),
+            f"{medium_label.lower()} recommendations",
+            f"best {medium_label.lower()}",
+            f"top {medium_label.lower()}",
+        ] + genre_tags + default_tags
+        tags = []
+        total_len = 0
+        for t in dict.fromkeys([x.strip() for x in raw_tags if x and x.strip()]):
+            if total_len + len(t) + 1 > 450:
+                break
+            tags.append(t)
+            total_len += len(t) + 1
         return yt_title, yt_desc, tags
 
     async def _synthesize_voiceover(self, script: str, out_mp3: str) -> Tuple[float, List[Dict]]:

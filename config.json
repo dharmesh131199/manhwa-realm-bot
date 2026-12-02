@@ -72,15 +72,21 @@
     "made_for_kids": false,
     "max_uploads_per_run": 1,
     "default_tags": [
-      "manga",
       "manhwa",
+      "manga",
       "manhua",
       "anime",
-      "mangaedit",
+      "manhwa recommendations",
+      "best manhwa",
+      "top manhwa",
+      "manhwa recap",
+      "anime recommendations",
+      "webtoon",
+      "overpowered mc",
       "manhwarealm",
       "shorts"
     ],
-    "append_hashtags_to_description": "#manhwa #manga #anime #manhwarealm #mangarecommendations #shorts"
+    "append_hashtags_to_description": "#manhwa #manga #anime #manhwarecommendations #bestmanhwa #webtoon #manhwarealm #shorts"
   },
   "storage": {
     "download_dir": "downloads",
