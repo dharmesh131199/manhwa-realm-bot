@@ -177,7 +177,14 @@ class OriginalShortGenerator:
 
         return f"{hook} {intro_bridge}{' '.join(body_sentences)} {outro}"
 
-    def build_youtube_metadata(self, media: Dict, medium_label: str, default_tags: List[str], append_hashtags: str) -> Tuple[str, str, List[str]]:
+    def build_youtube_metadata(
+        self,
+        media: Dict,
+        medium_label: str,
+        default_tags: List[str],
+        append_hashtags: str,
+        mandatory_tags: List[str] = None,
+    ) -> Tuple[str, str, List[str]]:
         title = self.get_display_title(media)
         score = media.get("averageScore") or 85
         genres = media.get("genres") or ["Action", "Fantasy"]
@@ -224,10 +231,11 @@ class OriginalShortGenerator:
         ])
         yt_desc = "\n".join([line for line in desc_lines if line is not None])
 
-        # Rich niche + title + genre tags (up to 450 chars total for YouTube limit)
+        # Mandatory channel name/handle tags placed FIRST so they are never truncated
+        channel_tags = mandatory_tags if mandatory_tags is not None else ["Manhwa Realm", "manhwarealm", "ManhwaRealmShorts"]
         genre_tags = [f"{g.lower()} {medium_label.lower()}" for g in genres[:3]] + [g.lower() for g in genres[:3]]
         title_slug = re.sub(r"[^a-zA-Z0-9\s]", "", title).lower().strip()
-        raw_tags = [
+        raw_tags = channel_tags + [
             title_slug,
             f"{title_slug} {medium_label.lower()}" if title_slug else "",
             medium_label.lower(),

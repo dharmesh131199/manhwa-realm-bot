@@ -16,7 +16,8 @@ class CaptionTransformer:
         raw_caption: str,
         default_tags: list,
         append_hashtags: str = "#mangaedit #manga #manhwa #manhwarealm #shorts",
-        source_url: str = ""
+        source_url: str = "",
+        mandatory_tags: list = None,
     ) -> Tuple[str, str, list]:
         """
         Transforms Instagram caption into:
@@ -56,8 +57,9 @@ class CaptionTransformer:
         ]
         youtube_description = "\n".join([p for p in description_parts if p is not None])
 
-        # 3. Tags
+        # 3. Tags (Mandatory channel tags always first)
+        channel_tags = mandatory_tags if mandatory_tags is not None else ["Manhwa Realm", "manhwarealm", "ManhwaRealmShorts"]
         extracted_tags = re.findall(r'#(\w+)', raw_caption)
-        combined_tags = list(dict.fromkeys(default_tags + [t.lower() for t in extracted_tags[:10]]))
+        combined_tags = list(dict.fromkeys(channel_tags + default_tags + [t.lower() for t in extracted_tags[:10]]))
 
         return youtube_title, youtube_description, combined_tags

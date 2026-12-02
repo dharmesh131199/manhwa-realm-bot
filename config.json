@@ -71,6 +71,11 @@
     "category_id": "24",
     "made_for_kids": false,
     "max_uploads_per_run": 1,
+    "mandatory_channel_tags": [
+      "Manhwa Realm",
+      "manhwarealm",
+      "ManhwaRealmShorts"
+    ],
     "default_tags": [
       "manhwa",
       "manga",

@@ -151,6 +151,7 @@ class ReelToShortsPipeline:
                         medium_label=label,
                         default_tags=yt_cfg.get("default_tags", []),
                         append_hashtags=yt_cfg.get("append_hashtags_to_description", ""),
+                        mandatory_tags=yt_cfg.get("mandatory_channel_tags"),
                     )
                     if self.is_duplicate_title(title):
                         continue
@@ -296,7 +297,8 @@ class ReelToShortsPipeline:
                 raw_caption=raw_caption,
                 default_tags=yt_cfg.get("default_tags", []),
                 append_hashtags=yt_cfg.get("append_hashtags_to_description", ""),
-                source_url=reel_url
+                source_url=reel_url,
+                mandatory_tags=yt_cfg.get("mandatory_channel_tags"),
             )
 
             if self.is_duplicate_title(title):
