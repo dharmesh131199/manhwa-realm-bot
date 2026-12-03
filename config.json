@@ -70,7 +70,8 @@
     "privacy_status": "public",
     "category_id": "24",
     "made_for_kids": false,
-    "max_uploads_per_run": 1,
+    "max_uploads_per_run": 3,
+    "daily_upload_limit": 3,
     "mandatory_channel_tags": [
       "Manhwa Realm",
       "manhwarealm",

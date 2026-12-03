@@ -2,10 +2,14 @@ name: Auto Upload Reels to YouTube Shorts
 
 on:
   schedule:
-    # Three times daily at 01:17 UTC (6:47 AM IST), 08:17 UTC (1:47 PM IST), and 15:17 UTC (8:47 PM IST)
-    - cron: '17 1 * * *'
-    - cron: '17 8 * * *'
-    - cron: '17 15 * * *'
+    # Midnight IST (12:00 AM IST = 18:30 UTC) + automatic backup retries if GitHub's free cron queue drops the primary trigger.
+    # Daily cap in main.py guarantees max 3 uploads per IST day — retries exit cleanly in seconds once 3/3 are uploaded!
+    # 18:30 UTC = 12:00 AM IST | 19:00 UTC = 12:30 AM IST | 19:30 UTC = 1:00 AM IST | 20:30 UTC = 2:00 AM IST | 01:00 UTC = 6:30 AM IST
+    - cron: '30 18 * * *'
+    - cron: '0 19 * * *'
+    - cron: '30 19 * * *'
+    - cron: '30 20 * * *'
+    - cron: '0 1 * * *'
   workflow_dispatch:
     inputs:
       medium:
@@ -20,10 +24,10 @@ on:
           - Manga
           - Manhua
       max_uploads:
-        description: 'Number of Shorts to generate & upload (default 1)'
+        description: 'Number of Shorts to generate & upload (default 3)'
         required: false
         type: string
-        default: '1'
+        default: '3'
       dry_run:
         description: 'Dry run (generate video without uploading to YouTube)'
         required: false

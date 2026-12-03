@@ -5,7 +5,7 @@ import time
 import hashlib
 import argparse
 import logging
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from downloader import InstagramReelsDownloader, InstagramFetchError
 from transformer import CaptionTransformer
 from uploader import YouTubeUploader
@@ -87,6 +87,25 @@ class ReelToShortsPipeline:
         existing = [t.lower().strip() for t in self.history.get("titles", [])]
         return norm in existing
 
+    def count_uploads_today_ist(self) -> int:
+        """Counts how many Shorts were uploaded today in IST (UTC+05:30)."""
+        ist = timezone(timedelta(hours=5, minutes=30))
+        today_ist = datetime.now(ist).date()
+        count = 0
+        for entry in self.history.get("uploaded_reels", {}).values():
+            if not isinstance(entry, dict) or entry.get("status") != "UPLOADED":
+                continue
+            ts = entry.get("uploaded_at")
+            if not ts:
+                continue
+            try:
+                dt = datetime.fromisoformat(ts.replace("Z", "+00:00"))
+                if dt.astimezone(ist).date() == today_ist:
+                    count += 1
+            except Exception:
+                continue
+        return count
+
     def _get_uploader(self) -> YouTubeUploader:
         if not self.uploader:
             self.uploader = YouTubeUploader(
@@ -112,7 +131,17 @@ class ReelToShortsPipeline:
             categories = [c for c in categories if c["label"].lower() == medium_filter.lower()] or categories
 
         yt_cfg = self.config["youtube_settings"]
-        limit = max_uploads or yt_cfg.get("max_uploads_per_run", 1)
+        daily_limit = yt_cfg.get("daily_upload_limit", 3)
+        uploaded_today = self.count_uploads_today_ist()
+        remaining_today = max(0, daily_limit - uploaded_today)
+
+        if not dry_run and remaining_today == 0:
+            logger.info(f"Daily upload limit ({uploaded_today}/{daily_limit}) already reached for today (IST). Nothing to upload.")
+            return
+
+        requested = max_uploads or yt_cfg.get("max_uploads_per_run", 3)
+        limit = requested if dry_run else min(requested, remaining_today)
+        logger.info(f"Today's IST uploads so far: {uploaded_today}/{daily_limit}. Target for this run: {limit}.")
 
         # Rotate category cleanly across runs based on history count
         start_idx = len(self.history.get("uploaded_reels", {})) % len(categories)
@@ -220,6 +249,8 @@ class ReelToShortsPipeline:
                         self.history["titles"].append(title)
                     self._save_history()
                     uploaded_count += 1
+                    if uploaded_count < limit:
+                        time.sleep(8)
                 else:
                     logger.error(f"YouTube upload failed for {item_key}.")
                     sys.exit(1)
