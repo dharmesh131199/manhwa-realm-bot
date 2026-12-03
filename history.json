@@ -56,6 +56,42 @@
       "file_hash": "02f563094147512ec100a5723ead2c8b35df2e4d03a7d4f14c75f8bafb215f9a",
       "status": "UPLOADED",
       "uploaded_at": "2026-12-03T06:42:09.782054+00:00"
+    },
+    "anilist_180136": {
+      "source": "anilist_original",
+      "medium": "Anime",
+      "anilist_id": 180136,
+      "series_title": "The Exiled Heavy Knight Knows How to Game the System",
+      "youtube_video_id": "3IPNOW-47EA",
+      "youtube_short_url": "https://www.youtube.com/shorts/3IPNOW-47EA",
+      "title": "Stop Scrolling! This Anime Is Insane: The Exiled Heavy Knight Knows How to Game the #Shorts",
+      "file_hash": "ed44b89d0319c53e8d22acfe8ad0dfe1957dcda5c882ea4947ff75ccde28d1ce",
+      "status": "UPLOADED",
+      "uploaded_at": "2026-12-03T18:31:24.808889+00:00"
+    },
+    "anilist_105778": {
+      "source": "anilist_original",
+      "medium": "Manga",
+      "anilist_id": 105778,
+      "series_title": "Chainsaw Man",
+      "youtube_video_id": "2Ph80bJZNfM",
+      "youtube_short_url": "https://www.youtube.com/shorts/2Ph80bJZNfM",
+      "title": "If You Loved Solo Leveling, Read Chainsaw Man #Shorts",
+      "file_hash": "9f4994365e8a5e15de18b2cebf14a1a53cf766bbb4aa1d6459fe9724482543b5",
+      "status": "UPLOADED",
+      "uploaded_at": "2026-12-03T18:32:10.499739+00:00"
+    },
+    "anilist_182852": {
+      "source": "anilist_original",
+      "medium": "Manhua",
+      "anilist_id": 182852,
+      "series_title": "Shut up, Evil Dragon, I Don't Want to Raise A Child with You Anymore",
+      "youtube_video_id": "75WnPxWJtEI",
+      "youtube_short_url": "https://www.youtube.com/shorts/75WnPxWJtEI",
+      "title": "Stop Scrolling! This Manhua Is Insane: Shut up, Evil Dragon, I Don't Want to Raise A #Shorts",
+      "file_hash": "95d7860b5b2fa0b744e91ecb82c875a2b59cb9dab94040f8cc9edc0fcc166acc",
+      "status": "UPLOADED",
+      "uploaded_at": "2026-12-03T18:32:46.504490+00:00"
     }
   },
   "file_hashes": {
@@ -63,13 +99,19 @@
     "99b845872b45767b5f7756175f1bd274819b2d9af31aa2fc89d8a494d1ef4ba3": "anilist_105398",
     "c73b2fe1d328ce60e64be68a299218206718d78ebb7d84d3f3b04206a2641464": "anilist_16498",
     "9fe39f3582336492339373ccd4da15852c28af6143ad54e6fdde88ceb97183d5": "anilist_182066",
-    "02f563094147512ec100a5723ead2c8b35df2e4d03a7d4f14c75f8bafb215f9a": "anilist_119257"
+    "02f563094147512ec100a5723ead2c8b35df2e4d03a7d4f14c75f8bafb215f9a": "anilist_119257",
+    "ed44b89d0319c53e8d22acfe8ad0dfe1957dcda5c882ea4947ff75ccde28d1ce": "anilist_180136",
+    "9f4994365e8a5e15de18b2cebf14a1a53cf766bbb4aa1d6459fe9724482543b5": "anilist_105778",
+    "95d7860b5b2fa0b744e91ecb82c875a2b59cb9dab94040f8cc9edc0fcc166acc": "anilist_182852"
   },
   "titles": [
     "it all began on the subway #Shorts",
     "Must-Read Action Manhwa: Solo Leveling #Shorts",
     "Must-Watch Action Anime: Attack on Titan #Shorts",
     "If You Loved Solo Leveling, Read The Regressed Mercenary Has a Plan #Shorts",
-    "Everyone Is Sleeping On This Action Manhwa: Omniscient Reader #Shorts"
+    "Everyone Is Sleeping On This Action Manhwa: Omniscient Reader #Shorts",
+    "Stop Scrolling! This Anime Is Insane: The Exiled Heavy Knight Knows How to Game the #Shorts",
+    "If You Loved Solo Leveling, Read Chainsaw Man #Shorts",
+    "Stop Scrolling! This Manhua Is Insane: Shut up, Evil Dragon, I Don't Want to Raise A #Shorts"
   ]
 }
