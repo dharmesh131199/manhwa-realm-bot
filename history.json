@@ -44,18 +44,32 @@
       "file_hash": "9fe39f3582336492339373ccd4da15852c28af6143ad54e6fdde88ceb97183d5",
       "status": "UPLOADED",
       "uploaded_at": "2026-12-02T06:34:34.865774+00:00"
+    },
+    "anilist_119257": {
+      "source": "anilist_original",
+      "medium": "Manhwa",
+      "anilist_id": 119257,
+      "series_title": "Omniscient Reader",
+      "youtube_video_id": "1wUIGW2iBqw",
+      "youtube_short_url": "https://www.youtube.com/shorts/1wUIGW2iBqw",
+      "title": "Everyone Is Sleeping On This Action Manhwa: Omniscient Reader #Shorts",
+      "file_hash": "02f563094147512ec100a5723ead2c8b35df2e4d03a7d4f14c75f8bafb215f9a",
+      "status": "UPLOADED",
+      "uploaded_at": "2026-12-03T06:42:09.782054+00:00"
     }
   },
   "file_hashes": {
     "58afcea16985c337ee30b4ad33ffd79b962b72c5572cf09b84284a599f330414": "DgIw5p2NWYK",
     "99b845872b45767b5f7756175f1bd274819b2d9af31aa2fc89d8a494d1ef4ba3": "anilist_105398",
     "c73b2fe1d328ce60e64be68a299218206718d78ebb7d84d3f3b04206a2641464": "anilist_16498",
-    "9fe39f3582336492339373ccd4da15852c28af6143ad54e6fdde88ceb97183d5": "anilist_182066"
+    "9fe39f3582336492339373ccd4da15852c28af6143ad54e6fdde88ceb97183d5": "anilist_182066",
+    "02f563094147512ec100a5723ead2c8b35df2e4d03a7d4f14c75f8bafb215f9a": "anilist_119257"
   },
   "titles": [
     "it all began on the subway #Shorts",
     "Must-Read Action Manhwa: Solo Leveling #Shorts",
     "Must-Watch Action Anime: Attack on Titan #Shorts",
-    "If You Loved Solo Leveling, Read The Regressed Mercenary Has a Plan #Shorts"
+    "If You Loved Solo Leveling, Read The Regressed Mercenary Has a Plan #Shorts",
+    "Everyone Is Sleeping On This Action Manhwa: Omniscient Reader #Shorts"
   ]
 }
