@@ -92,6 +92,42 @@
       "file_hash": "95d7860b5b2fa0b744e91ecb82c875a2b59cb9dab94040f8cc9edc0fcc166acc",
       "status": "UPLOADED",
       "uploaded_at": "2026-12-03T18:32:46.504490+00:00"
+    },
+    "anilist_85143": {
+      "source": "anilist_original",
+      "medium": "Manhwa",
+      "anilist_id": 85143,
+      "series_title": "Tower of God",
+      "youtube_video_id": "8TWIrC6PqG8",
+      "youtube_short_url": "https://www.youtube.com/shorts/8TWIrC6PqG8",
+      "title": "This 81% Rated Manhwa Hooks You Fast: Tower of God #Shorts",
+      "file_hash": "af2d80960ad239a46f09a69f8d5f18ffb3000d0d63fe298cc0e50a38ddc0b7ab",
+      "status": "UPLOADED",
+      "uploaded_at": "2026-12-04T18:31:03.621007+00:00"
+    },
+    "anilist_195516": {
+      "source": "anilist_original",
+      "medium": "Anime",
+      "anilist_id": 195516,
+      "series_title": "The Apothecary Diaries Season 3",
+      "youtube_video_id": "libvLGh-J4E",
+      "youtube_short_url": "https://www.youtube.com/shorts/libvLGh-J4E",
+      "title": "Stop Scrolling! This Anime Is Insane: The Apothecary Diaries Season 3 #Shorts",
+      "file_hash": "eb88255ec21521258817e1151d69681df4a9d9998239f7f9bfedc985a6a14a3f",
+      "status": "UPLOADED",
+      "uploaded_at": "2026-12-04T18:31:53.896606+00:00"
+    },
+    "anilist_101517": {
+      "source": "anilist_original",
+      "medium": "Manga",
+      "anilist_id": 101517,
+      "series_title": "Jujutsu Kaisen",
+      "youtube_video_id": "yAGMXFII18M",
+      "youtube_short_url": "https://www.youtube.com/shorts/yAGMXFII18M",
+      "title": "Everyone Is Sleeping On This Action Manga: Jujutsu Kaisen #Shorts",
+      "file_hash": "e40d29fc2a67b56b3522337bd4015778542f9451ea0dca8763d87740a4c4bfe6",
+      "status": "UPLOADED",
+      "uploaded_at": "2026-12-04T18:32:35.264778+00:00"
     }
   },
   "file_hashes": {
@@ -102,7 +138,10 @@
     "02f563094147512ec100a5723ead2c8b35df2e4d03a7d4f14c75f8bafb215f9a": "anilist_119257",
     "ed44b89d0319c53e8d22acfe8ad0dfe1957dcda5c882ea4947ff75ccde28d1ce": "anilist_180136",
     "9f4994365e8a5e15de18b2cebf14a1a53cf766bbb4aa1d6459fe9724482543b5": "anilist_105778",
-    "95d7860b5b2fa0b744e91ecb82c875a2b59cb9dab94040f8cc9edc0fcc166acc": "anilist_182852"
+    "95d7860b5b2fa0b744e91ecb82c875a2b59cb9dab94040f8cc9edc0fcc166acc": "anilist_182852",
+    "af2d80960ad239a46f09a69f8d5f18ffb3000d0d63fe298cc0e50a38ddc0b7ab": "anilist_85143",
+    "eb88255ec21521258817e1151d69681df4a9d9998239f7f9bfedc985a6a14a3f": "anilist_195516",
+    "e40d29fc2a67b56b3522337bd4015778542f9451ea0dca8763d87740a4c4bfe6": "anilist_101517"
   },
   "titles": [
     "it all began on the subway #Shorts",
@@ -112,6 +151,9 @@
     "Everyone Is Sleeping On This Action Manhwa: Omniscient Reader #Shorts",
     "Stop Scrolling! This Anime Is Insane: The Exiled Heavy Knight Knows How to Game the #Shorts",
     "If You Loved Solo Leveling, Read Chainsaw Man #Shorts",
-    "Stop Scrolling! This Manhua Is Insane: Shut up, Evil Dragon, I Don't Want to Raise A #Shorts"
+    "Stop Scrolling! This Manhua Is Insane: Shut up, Evil Dragon, I Don't Want to Raise A #Shorts",
+    "This 81% Rated Manhwa Hooks You Fast: Tower of God #Shorts",
+    "Stop Scrolling! This Anime Is Insane: The Apothecary Diaries Season 3 #Shorts",
+    "Everyone Is Sleeping On This Action Manga: Jujutsu Kaisen #Shorts"
   ]
 }
