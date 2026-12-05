@@ -128,6 +128,42 @@
       "file_hash": "e40d29fc2a67b56b3522337bd4015778542f9451ea0dca8763d87740a4c4bfe6",
       "status": "UPLOADED",
       "uploaded_at": "2026-12-04T18:32:35.264778+00:00"
+    },
+    "anilist_116353": {
+      "source": "anilist_original",
+      "medium": "Manhua",
+      "anilist_id": 116353,
+      "series_title": "The Devil Butler",
+      "youtube_video_id": "ZEzJ81MP3ug",
+      "youtube_short_url": "https://www.youtube.com/shorts/ZEzJ81MP3ug",
+      "title": "Everyone Is Sleeping On This Action Manhua: The Devil Butler #Shorts",
+      "file_hash": "d9eab5abe9f16654ef6465d4026c446d04931e549cc2007ff5df751b029ecfff",
+      "status": "UPLOADED",
+      "uploaded_at": "2026-12-05T18:31:27.561461+00:00"
+    },
+    "anilist_86964": {
+      "source": "anilist_original",
+      "medium": "Manhwa",
+      "anilist_id": 86964,
+      "series_title": "Bastard",
+      "youtube_video_id": "ZfVkkx0nAAc",
+      "youtube_short_url": "https://www.youtube.com/shorts/ZfVkkx0nAAc",
+      "title": "Stop Scrolling! This Manhwa Is Insane: Bastard #Shorts",
+      "file_hash": "63b206781034d222b69f4be8cab512b754f9b42c79febc34926cc50f0ab79037",
+      "status": "UPLOADED",
+      "uploaded_at": "2026-12-05T18:32:10.530963+00:00"
+    },
+    "anilist_195604": {
+      "source": "anilist_original",
+      "medium": "Anime",
+      "anilist_id": 195604,
+      "series_title": "Black Clover Season 2",
+      "youtube_video_id": "nQ4u26hNFwU",
+      "youtube_short_url": "https://www.youtube.com/shorts/nQ4u26hNFwU",
+      "title": "Stop Scrolling! This Anime Is Insane: Black Clover Season 2 #Shorts",
+      "file_hash": "0c69dec6b104a75264b78b3df048d2ce8c3f490ec620b05ddf499953878b1c5d",
+      "status": "UPLOADED",
+      "uploaded_at": "2026-12-05T18:33:06.688783+00:00"
     }
   },
   "file_hashes": {
@@ -141,7 +177,10 @@
     "95d7860b5b2fa0b744e91ecb82c875a2b59cb9dab94040f8cc9edc0fcc166acc": "anilist_182852",
     "af2d80960ad239a46f09a69f8d5f18ffb3000d0d63fe298cc0e50a38ddc0b7ab": "anilist_85143",
     "eb88255ec21521258817e1151d69681df4a9d9998239f7f9bfedc985a6a14a3f": "anilist_195516",
-    "e40d29fc2a67b56b3522337bd4015778542f9451ea0dca8763d87740a4c4bfe6": "anilist_101517"
+    "e40d29fc2a67b56b3522337bd4015778542f9451ea0dca8763d87740a4c4bfe6": "anilist_101517",
+    "d9eab5abe9f16654ef6465d4026c446d04931e549cc2007ff5df751b029ecfff": "anilist_116353",
+    "63b206781034d222b69f4be8cab512b754f9b42c79febc34926cc50f0ab79037": "anilist_86964",
+    "0c69dec6b104a75264b78b3df048d2ce8c3f490ec620b05ddf499953878b1c5d": "anilist_195604"
   },
   "titles": [
     "it all began on the subway #Shorts",
@@ -154,6 +193,9 @@
     "Stop Scrolling! This Manhua Is Insane: Shut up, Evil Dragon, I Don't Want to Raise A #Shorts",
     "This 81% Rated Manhwa Hooks You Fast: Tower of God #Shorts",
     "Stop Scrolling! This Anime Is Insane: The Apothecary Diaries Season 3 #Shorts",
-    "Everyone Is Sleeping On This Action Manga: Jujutsu Kaisen #Shorts"
+    "Everyone Is Sleeping On This Action Manga: Jujutsu Kaisen #Shorts",
+    "Everyone Is Sleeping On This Action Manhua: The Devil Butler #Shorts",
+    "Stop Scrolling! This Manhwa Is Insane: Bastard #Shorts",
+    "Stop Scrolling! This Anime Is Insane: Black Clover Season 2 #Shorts"
   ]
 }
